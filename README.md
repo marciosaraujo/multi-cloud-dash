@@ -1,6 +1,6 @@
 # Multi-Cloud Health Dashboard
 
-**Live:** [multi-cloud-dash.marciosaraujo.workers.dev](https://multi-cloud-dash.marciosaraujo.workers.dev)
+**Live:** [multi-cloud-dash.marcioaraujo.workers.dev](https://multi-cloud-dash.marcioaraujo.workers.dev)
 
 An edge-native infrastructure health dashboard that aggregates the public status
 of critical cloud and SaaS providers into a single, fast, liquid-glass view.
