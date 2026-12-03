@@ -45,7 +45,7 @@ export function Shell({
 							</NavLink>
 						))}
 						<a
-							href="https://github.com/marciosaraujo/multi-cloud-dash"
+							href="https://github.com/marciosaraujo/observability-lab"
 							className="rounded-md px-3 py-1.5 text-muted transition hover:text-ink"
 						>
 							Código

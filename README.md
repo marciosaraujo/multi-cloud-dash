@@ -1,6 +1,6 @@
 # Observability Lab
 
-**Publicado em:** [multi-cloud-dash.marcioaraujo.workers.dev](https://multi-cloud-dash.marcioaraujo.workers.dev)
+**Publicado em:** [observability-lab.marcioaraujo.workers.dev](https://observability-lab.marcioaraujo.workers.dev)
 
 Laboratório para demonstrar conceitos de observabilidade com uma loja simulada
 que você pode quebrar. Feito com React Router 7 (SSR), TypeScript, Tailwind CSS 4

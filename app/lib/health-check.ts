@@ -6,7 +6,7 @@ import type {
 
 const TIMEOUT_MS = 5000;
 const CACHE_TTL_S = 60;
-const USER_AGENT = "multi-cloud-dash/1.0 (+health-check)";
+const USER_AGENT = "observability-lab/1.0 (+health-check)";
 
 interface Verdict {
 	status: ServiceStatus;
