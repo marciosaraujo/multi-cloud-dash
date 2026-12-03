@@ -82,8 +82,8 @@ function buildTrace(chain: ServiceSeries[], i: number, k: number): Trace {
 				service: service.id,
 				name: isDatabase
 					? point.timedOut
-						? "SELECT pedidos"
-						: `SELECT pedidos (${q + 1}/${DB_QUERIES})`
+						? "SELECT orders"
+						: `SELECT orders (${q + 1}/${DB_QUERIES})`
 					: service.name,
 				depth: level,
 				startMs: cursor,
@@ -144,10 +144,10 @@ export function sampleTraces(
 }
 
 export const TRACE_FILTERS = {
-	todos: { label: "Todos", match: (_: Trace) => true },
-	erro: { label: "Com erro", match: (t: Trace) => t.error },
-	lento: {
-		label: `Lentos (> ${SLOW_MS} ms)`,
+	all: { label: "All", match: (_: Trace) => true },
+	error: { label: "With errors", match: (t: Trace) => t.error },
+	slow: {
+		label: `Slow (> ${SLOW_MS} ms)`,
 		match: (t: Trace) => t.durationMs > SLOW_MS,
 	},
 };
@@ -157,24 +157,24 @@ const MESSAGES: Record<
 	{ ok: string; slow: string; failed: string }
 > = {
 	gateway: {
-		ok: "requisição concluída",
-		slow: "resposta lenta no roteamento",
-		failed: "erro interno ao rotear a requisição",
+		ok: "request completed",
+		slow: "slow routing response",
+		failed: "internal error while routing the request",
 	},
 	checkout: {
-		ok: "pedido criado",
-		slow: "montagem do pedido lenta",
-		failed: "erro ao montar o pedido",
+		ok: "order created",
+		slow: "slow order assembly",
+		failed: "failed to assemble the order",
 	},
 	payment: {
-		ok: "pagamento autorizado",
-		slow: "autorização lenta",
-		failed: "provedor de pagamento recusou a conexão",
+		ok: "payment authorized",
+		slow: "slow authorization",
+		failed: "payment provider refused the connection",
 	},
 	database: {
-		ok: "consulta executada",
-		slow: "consulta lenta",
-		failed: "falha ao executar a consulta",
+		ok: "query executed",
+		slow: "slow query",
+		failed: "failed to execute the query",
 	},
 };
 
@@ -198,15 +198,15 @@ export function logsOf(trace: Trace, services: ServiceSeries[]): LogLine[] {
 				level = "error";
 				if (!span.origin) {
 					const name = services.find((s) => s.id === child.service)!.name;
-					text = `falha na chamada para ${name}`;
+					text = `call to ${name} failed`;
 				} else {
-					text = point.timedOut ? "timeout: sem resposta em 2 s" : msg.failed;
+					text = point.timedOut ? "timeout: no response in 2 s" : msg.failed;
 				}
 			} else if (slow) {
 				level = "warn";
 				text =
 					point.saturationPct >= 90
-						? `${msg.slow}: recurso quase no limite`
+						? `${msg.slow}: resource near its limit`
 						: msg.slow;
 			}
 

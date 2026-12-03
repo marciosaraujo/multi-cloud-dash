@@ -135,16 +135,16 @@ test("degradedSince stays null on unknown (loss of visibility, not incident)", a
 	await recordChecks(env, [check("up", 10)]);
 	await recordChecks(env, [check("unknown", null)]);
 	let state = await readState(env);
-	assert.equal(state!.services.svc.degradedSince, null); // blind spot, não incidente
+	assert.equal(state!.services.svc.degradedSince, null); // blind spot, not an incident
 
-	// Mas uma degradação confirmada carimba, e um unknown subsequente preserva.
+	// A confirmed degradation sets it, and a later unknown keeps it.
 	await recordChecks(env, [check("degraded", 20)]);
 	state = await readState(env);
 	const since = state!.services.svc.degradedSince;
 	assert.ok(since);
 	await recordChecks(env, [check("unknown", null)]);
 	state = await readState(env);
-	assert.equal(state!.services.svc.degradedSince, since); // preservado
+	assert.equal(state!.services.svc.degradedSince, since); // preserved
 });
 
 test("p95 keeps the samples from the end of the day", async () => {

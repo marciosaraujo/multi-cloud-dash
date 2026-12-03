@@ -60,14 +60,14 @@ const worst = (all: ServiceStatus[]) =>
 function httpVerdict(code: number): Verdict {
 	if (code >= 200 && code < 400) return { status: "up" };
 	if ([401, 403, 429].includes(code))
-		return { status: "unknown", message: `Sonda recusada (HTTP ${code})` };
+		return { status: "unknown", message: `Probe refused (HTTP ${code})` };
 	if (code >= 400 && code < 500) return { status: "degraded" };
 	return { status: "unknown" };
 }
 
 const BROKEN_CONTRACT: Verdict = {
 	status: "unknown",
-	message: "Resposta fora do formato esperado",
+	message: "Response not in the expected format",
 };
 
 // Turn a response into a verdict. For the JSON probes a 200 is not enough: the
@@ -95,16 +95,16 @@ export function interpret(
 		if (!Array.isArray(components)) return BROKEN_CONTRACT;
 		const found = (def.components ?? []).map((name) => {
 			const c = components.find((x) => !x.group && x.name === name);
-			return { name, raw: c?.status ?? "não encontrado" };
+			return { name, raw: c?.status ?? "not found" };
 		});
 		const verdicts = found.map((f) => COMPONENT[f.raw] ?? "unknown");
 		const affected = found.filter((f) => f.raw !== "operational");
 		const detail = affected.length
 			? affected.map((f) => `${f.name}: ${f.raw}`).join(", ")
-			: `${found.length} componentes operacionais`;
+			: `${found.length} components operational`;
 		return {
 			status: worst(verdicts),
-			message: `${detail} (indicador global: ${status?.indicator ?? "?"})`,
+			message: `${detail} (global indicator: ${status?.indicator ?? "?"})`,
 		};
 	}
 
@@ -121,7 +121,7 @@ export function interpret(
 		status: worst(regional.map((r) => ADO_HEALTH[r.health] ?? "unknown")),
 		message: affected.length
 			? affected.map((r) => `${r.name}: ${r.health}`).join(", ")
-			: `${regional.length} serviços saudáveis na região ${def.geography}`,
+			: `${regional.length} services healthy in region ${def.geography}`,
 	};
 }
 
@@ -155,10 +155,10 @@ async function runCheck(def: ServiceDefinition): Promise<ServiceHealth> {
 	} catch (err) {
 		const message =
 			err instanceof Error && err.name === "TimeoutError"
-				? `Sem resposta em ${TIMEOUT_MS} ms`
+				? `No response in ${TIMEOUT_MS} ms`
 				: err instanceof Error
 					? err.message
-					: "Erro desconhecido";
+					: "Unknown error";
 		// Timeout / DNS / connection errors: we cannot see, so UNKNOWN.
 		return { ...base, status: "unknown", latencyMs: null, message };
 	}
@@ -251,7 +251,7 @@ export async function checkAll(
 					status: "unknown" as const,
 					latencyMs: null,
 					checkedAt: new Date().toISOString(),
-					message: "A sonda falhou inesperadamente",
+					message: "The probe failed unexpectedly",
 				},
 	);
 }

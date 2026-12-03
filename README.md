@@ -1,69 +1,72 @@
 # Observability Lab
 
-**Publicado em:** [observability-lab.marcioaraujo.workers.dev](https://observability-lab.marcioaraujo.workers.dev)
+**Live at:** [observability-lab.marcioaraujo.workers.dev](https://observability-lab.marcioaraujo.workers.dev)
 
-Laboratório para demonstrar conceitos de observabilidade com uma loja simulada
-que você pode quebrar. Feito com React Router 7 (SSR), TypeScript, Tailwind CSS 4
-e Cloudflare Workers.
+A lab that demonstrates observability concepts with a simulated online shop that
+you can break. Built with React Router 7 (SSR), TypeScript, Tailwind CSS 4 and
+Cloudflare Workers.
 
-> Projeto de demonstração. Não é uma ferramenta de monitoração para produção.
+> Demo project. It is not a production monitoring tool.
 
-## O que cada página ensina
+## What each page teaches
 
-| Página | Rota | Conceitos |
+| Page | Route | Concepts |
 |---|---|---|
-| Visão geral | `/` | 4 golden signals: latência (p50/p95/p99), tráfego, erros, saturação |
-| SLOs | `/slos` | SLI, SLO, error budget, alertas multi-janela por burn rate |
-| Traces | `/traces` | Waterfall de spans, tempo próprio, origem do erro, amostragem |
-| Logs | `/logs` | JSON estruturado, correlação por `trace_id` |
-| Caos | `/caos` | Injeção de latência, erros e queda de dependência |
-| Sondas reais | `/sondas` | Monitoria sintética contra endpoints públicos |
+| Overview | `/` | 4 golden signals: latency (p50/p95/p99), traffic, errors, saturation |
+| SLOs | `/slos` | SLI, SLO, error budget, multi-window burn-rate alerts |
+| Traces | `/traces` | Span waterfall, self time, error origin, sampling |
+| Logs | `/logs` | Structured JSON, correlation by `trace_id` |
+| Chaos | `/chaos` | Injecting latency, errors and dependency outages |
+| Real probes | `/probes` | Synthetic monitoring against public endpoints |
 
-## Roteiro de demonstração (5 minutos)
+## Demo script (5 minutes)
 
-1. **Visão geral**: comece em "Normal", depois escolha "Banco fora do ar".
-2. **SLOs**: veja os alertas disparando e o error budget caindo.
-3. **Traces**: filtre "Com erro". O erro começa no banco e sobe até o gateway.
-4. **Logs**: abra os logs daquele trace e leia a falha em ordem.
-5. **Caos**: rode o experimento "O alerta que se cala sozinho".
+1. **Overview**: start on "Normal", then choose "Database down".
+2. **SLOs**: watch the alerts fire and the error budget drop.
+3. **Traces**: filter by "With errors". The error starts in the database and
+   propagates up to the gateway.
+4. **Logs**: open the logs of that trace and read the failure in order.
+5. **Chaos**: run the experiment "The alert that silences itself".
 
-A falha escolhida fica na URL (`?cenario=banco`, por exemplo), então dá para
-compartilhar um cenário sem afetar outros visitantes.
+The chosen fault lives in the URL (`?scenario=database`, for example), so you can
+share a scenario without affecting other visitors.
 
-## Como funciona
+## How it works
 
-- **Simulador** (`app/lib/sim.ts`): cada valor é uma função de serviço, minuto e
-  falha. Não há banco de dados nem estado.
-- **SLOs** (`app/lib/slo.ts`): janelas e limites de burn rate do capítulo
-  [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) do SRE Workbook.
-- **Traces e logs** (`app/lib/traces.ts`): 4 requisições amostradas por minuto na
-  última hora.
-- **Sondas** (`app/lib/health-check.ts`, `app/lib/history.ts`): um cron a cada
-  5 minutos grava no Workers KV o estado atual e 31 dias de agregados.
+- **Simulator** (`app/lib/sim.ts`): every value is a function of service, minute
+  and fault. There is no database and no state.
+- **SLOs** (`app/lib/slo.ts`): burn-rate windows and thresholds from the
+  [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) chapter of the
+  SRE Workbook.
+- **Traces and logs** (`app/lib/traces.ts`): 4 sampled requests per minute over
+  the last hour.
+- **Probes** (`app/lib/health-check.ts`, `app/lib/history.ts`): a cron runs every
+  5 minutes and writes the current state and 31 days of aggregates to Workers KV.
 
-### Simplificações assumidas
+### Known simplifications
 
-- Os percentis são somados ao longo da cadeia; os traces só se aproximam deles.
-- O error budget de 30 dias simula as últimas 8 horas e considera o resto normal.
-- A falha é relativa ao horário atual: um link de trace vale por até 60 minutos e
-  seu conteúdo pode mudar conforme a falha "anda" no tempo.
+- Percentiles are summed along the service chain; traces only approximate them.
+- The 30-day error budget simulates the last 8 hours and treats the rest as
+  normal.
+- The fault is relative to the current time: a trace link lasts at most 60
+  minutes, and its content can change as the fault moves through the window.
 
-## Sondas reais
+## Real probes
 
-| Sonda | Técnica | Armadilha que ela evita ou demonstra |
+| Probe | Technique | Trap it avoids or demonstrates |
 |---|---|---|
-| Cloudflare | Componentes específicos do status page | O indicador global fica quase sempre alterado |
-| GitHub (status) | Indicador do status page | É a versão do provedor, com atraso |
-| GitHub (API) | `GET /rate_limit` | Sonda que consome a própria cota gera 403 |
-| Azure DevOps | API de saúde, região Brasil | Redirecionamento faz medir a página errada |
-| AWS | HTTP na página pública | 200 não prova que a nuvem está saudável |
+| Cloudflare | Specific status page components | The global indicator is almost always degraded |
+| GitHub (status) | Status page indicator | It is the provider's version, and it lags |
+| GitHub (API) | `GET /rate_limit` | A probe that consumes its own quota gets a 403 |
+| Azure DevOps | Health API, Brazil region | A redirect makes you measure the wrong page |
+| AWS | HTTP against the public page | A 200 does not prove the cloud is healthy |
 
-Uma sonda recusada (401, 403, 429), com timeout, 5xx ou resposta fora do formato
-vira `unknown` (perda de visibilidade), nunca `down`.
+A probe that is refused (401, 403, 429), times out, gets a 5xx or receives an
+unexpected response becomes `unknown` (loss of visibility), never `down`.
 
-## Desenvolvimento
+## Development
 
-Requer Node.js 22.18 ou mais novo (os testes rodam TypeScript direto no Node).
+Requires Node.js 22.18 or newer (the tests run TypeScript directly in Node).
 
 ```bash
 npm install
@@ -73,17 +76,17 @@ npm install
 npm run dev
 ```
 
-| Script | O que faz |
+| Script | What it does |
 |---|---|
-| `npm test` | Testes do simulador, SLOs, traces, sondas e histórico |
+| `npm test` | Tests for the simulator, SLOs, traces, probes and history |
 | `npm run lint` | ESLint |
-| `npm run check` | Testes, lint, tipos, build e deploy em modo dry-run |
-| `npm run cf-typegen` | Regenera os tipos depois de editar `wrangler.json` |
+| `npm run check` | Tests, lint, types, build and a dry-run deploy |
+| `npm run cf-typegen` | Regenerates types after editing `wrangler.json` |
 
-## Deploy
+## Deployment
 
-O repositório está ligado à integração Git da Cloudflare: um push na `main`
-publica o site, incluindo o cron. Para publicar manualmente:
+The repository is connected to Cloudflare's Git integration: a push to `main`
+publishes the site, including the cron. To publish manually:
 
 ```bash
 npm run build
@@ -93,12 +96,13 @@ npm run build
 npm run deploy
 ```
 
-O namespace do KV já está declarado em `wrangler.json`. Em outra conta, crie um:
+The KV namespace is already declared in `wrangler.json`. On another account,
+create your own:
 
 ```bash
 npx wrangler kv namespace create HEALTH_KV --update-config
 ```
 
-## Licença
+## License
 
 MIT

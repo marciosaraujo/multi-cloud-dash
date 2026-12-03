@@ -26,7 +26,7 @@ function niceMax(v: number): number {
 	);
 }
 
-const fmt = (v: number) => v.toLocaleString("pt-BR");
+const fmt = (v: number) => v.toLocaleString("en-US");
 
 // Line chart over a shared time axis: SVG for the lines, HTML for the text (so
 // the SVG can stretch without distorting labels).
@@ -89,7 +89,7 @@ export function TimeChart({
 						className="relative h-36 touch-pan-y outline-offset-4"
 						tabIndex={0}
 						role="group"
-						aria-label={`${title}: use as setas para percorrer os valores`}
+						aria-label={`${title}: use the arrow keys to step through the values`}
 						onPointerMove={(e) => {
 							const box = e.currentTarget.getBoundingClientRect();
 							setActive(
@@ -187,7 +187,7 @@ export function TimeChart({
 			{fault ? (
 				<p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
 					<span className="size-3 border-x border-muted/50 bg-white/10" />
-					Área sombreada: falha injetada
+					Shaded area: injected fault
 				</p>
 			) : null}
 		</figure>

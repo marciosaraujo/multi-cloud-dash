@@ -14,7 +14,7 @@ export const SIGMA = 0.45; // log-normal spread: p95 ≈ 2.1× and p99 ≈ 2.85�
 const CHAIN = [
 	{
 		id: "database",
-		name: "Banco de dados",
+		name: "Database",
 		ownMs: 12,
 		fanout: 3,
 		capacityRps: 900,
@@ -22,7 +22,7 @@ const CHAIN = [
 	},
 	{
 		id: "payment",
-		name: "Pagamento",
+		name: "Payment",
 		ownMs: 60,
 		fanout: 1,
 		capacityRps: 240,
@@ -79,25 +79,25 @@ export const SCENARIOS = {
 	normal: {
 		label: "Normal",
 		lesson:
-			"Linha de base. O tráfego oscila ao longo do dia, mas latência, erros e saturação ficam estáveis. Sem conhecer o normal, não dá para reconhecer o anormal.",
+			"Baseline. Traffic rises and falls during the day, but latency, errors and saturation stay stable. Without knowing what normal looks like, you cannot recognize abnormal.",
 		fault: null,
 	},
-	latencia: {
-		label: "Banco lento",
+	latency: {
+		label: "Slow database",
 		lesson:
-			"A latência sobe em todos os serviços, mas só o banco está saturado. O sintoma aparece no gateway; a causa está no fim da cadeia. Repare que os erros quase não mudam.",
+			"Latency rises in every service, but only the database is saturated. The symptom shows up at the gateway; the cause is at the end of the chain. Notice that errors barely change.",
 		fault: preset({ target: "database", latencyX: 30 }),
 	},
-	erros: {
-		label: "Pagamento com erros",
+	errors: {
+		label: "Payment errors",
 		lesson:
-			"Os erros sobem no pagamento e em quem depende dele. O banco continua limpo. A latência não muda: um painel só de latência não veria este incidente.",
+			"Errors rise in payment and in everything that depends on it. The database stays clean. Latency does not change: a latency-only dashboard would miss this incident.",
 		fault: preset({ target: "payment", errorPct: 12 }),
 	},
-	banco: {
-		label: "Banco fora do ar",
+	database: {
+		label: "Database down",
 		lesson:
-			"Falha em cascata. Cada requisição espera o timeout de 2 s do banco e depois falha, então latência e erros sobem juntos em toda a cadeia.",
+			"Cascading failure. Every request waits for the 2 s database timeout and then fails, so latency and errors rise together across the whole chain.",
 		fault: preset({ target: "database", down: true }),
 	},
 };
@@ -127,11 +127,11 @@ function oneOf(value: string | null, allowed: number[], fallback: number) {
 }
 
 // The URL is the only input from outside: everything is clamped or whitelisted.
-// `?alvo=` selects a custom fault; otherwise `?cenario=` picks a preset.
+// `?target=` selects a custom fault; otherwise `?scenario=` picks a preset.
 export function parseSelection(params: URLSearchParams): Selection {
-	const alvo = params.get("alvo");
-	if (alvo === null) {
-		const key = params.get("cenario") ?? "";
+	const target = params.get("target");
+	if (target === null) {
+		const key = params.get("scenario") ?? "";
 		const scenario = Object.hasOwn(SCENARIOS, key)
 			? (key as Scenario)
 			: "normal";
@@ -139,19 +139,27 @@ export function parseSelection(params: URLSearchParams): Selection {
 	}
 
 	const fault: Fault = {
-		target: TARGETS.find((t) => t.id === alvo)?.id ?? "database",
+		target: TARGETS.find((t) => t.id === target)?.id ?? "database",
 		latencyX: intParam(params.get("lat"), 1, LIMITS.latencyX, 1),
-		errorPct: intParam(params.get("erro"), 0, LIMITS.errorPct, 0),
-		down: params.get("fora") === "1",
+		errorPct: intParam(params.get("error"), 0, LIMITS.errorPct, 0),
+		down: params.get("down") === "1",
 		durationMin: oneOf(params.get("dur"), DURATIONS, 20),
-		endedAgoMin: oneOf(params.get("fim"), ENDED_AGO, 0),
+		endedAgoMin: oneOf(params.get("ended"), ENDED_AGO, 0),
 	};
 	const injectsNothing =
 		!fault.down && fault.latencyX === 1 && fault.errorPct === 0;
 	return { scenario: "custom", fault: injectsNothing ? null : fault };
 }
 
-const FAULT_PARAMS = ["cenario", "alvo", "lat", "erro", "fora", "dur", "fim"];
+const FAULT_PARAMS = [
+	"scenario",
+	"target",
+	"lat",
+	"error",
+	"down",
+	"dur",
+	"ended",
+];
 
 // The part of a query string that selects the fault, without page filters.
 export function faultSearch(search: string): string {
@@ -163,20 +171,20 @@ export function faultSearch(search: string): string {
 }
 
 export function describeFault(fault: Fault | null): string {
-	if (!fault) return "Nenhuma falha injetada.";
+	if (!fault) return "No fault injected.";
 	const name = TARGETS.find((t) => t.id === fault.target)?.name;
 	const what = fault.down
-		? "fora do ar"
+		? "down"
 		: [
-				fault.latencyX > 1 ? `latência ${fault.latencyX}×` : null,
-				fault.errorPct > 0 ? `${fault.errorPct}% de erros` : null,
+				fault.latencyX > 1 ? `latency ${fault.latencyX}×` : null,
+				fault.errorPct > 0 ? `${fault.errorPct}% errors` : null,
 			]
 				.filter(Boolean)
-				.join(" e ");
+				.join(" and ");
 	const when = fault.endedAgoMin
-		? `terminou há ${fault.endedAgoMin} min`
-		: "ainda em andamento";
-	return `${name}: ${what}, durante ${fault.durationMin} min, ${when}.`;
+		? `ended ${fault.endedAgoMin} min ago`
+		: "still ongoing";
+	return `${name}: ${what}, for ${fault.durationMin} min, ${when}.`;
 }
 
 // First and last index of the fault inside a window of `length` minutes.
@@ -205,7 +213,7 @@ export interface Point {
 	timedOut: boolean;
 }
 
-export type Health = "ok" | "alerta" | "critico";
+export type Health = "ok" | "warning" | "critical";
 
 export interface ServiceSeries {
 	id: ServiceId;
@@ -331,13 +339,13 @@ export function healthOf(point: Point, p95TargetMs: number): Health {
 		point.saturationPct >= 90 ||
 		point.p95 > p95TargetMs * 2
 	)
-		return "critico";
+		return "critical";
 	if (
 		point.errorPct >= 1 ||
 		point.saturationPct >= 75 ||
 		point.p95 > p95TargetMs
 	)
-		return "alerta";
+		return "warning";
 	return "ok";
 }
 

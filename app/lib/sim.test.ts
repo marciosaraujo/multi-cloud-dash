@@ -15,7 +15,7 @@ const FAULT_MIN = 20; // preset fault duration
 
 const parse = (query: string) => parseSelection(new URLSearchParams(query));
 const run = (scenario: Scenario, now = NOW) =>
-	simulate(parse(`cenario=${scenario}`).fault, now);
+	simulate(parse(`scenario=${scenario}`).fault, now);
 
 function last(scenario: Scenario) {
 	return Object.fromEntries(
@@ -50,7 +50,7 @@ test("normal is healthy at every hour of the day", () => {
 test("fault only touches the last FAULT_MIN minutes", () => {
 	const cut = WINDOW_MIN - FAULT_MIN;
 	const normal = run("normal");
-	const broken = run("banco");
+	const broken = run("database");
 	assert.deepEqual(
 		broken[0].points.slice(0, cut),
 		normal[0].points.slice(0, cut),
@@ -59,42 +59,45 @@ test("fault only touches the last FAULT_MIN minutes", () => {
 });
 
 test("slow database: latency propagates, errors do not", () => {
-	const s = last("latencia");
-	assert.equal(s.gateway.health, "critico");
+	const s = last("latency");
+	assert.equal(s.gateway.health, "critical");
 	assert.ok(s.database.saturationPct >= 90);
 	assert.ok(s.gateway.saturationPct < 75);
 	assert.ok(s.gateway.errorPct < 1);
 });
 
 test("payment errors: propagate upward only, latency unchanged", () => {
-	const s = last("erros");
+	const s = last("errors");
 	assert.ok(s.gateway.errorPct > 5);
 	assert.equal(s.database.health, "ok");
 	assert.equal(s.gateway.p95, last("normal").gateway.p95);
 });
 
 test("database down: cascade to the gateway", () => {
-	const s = last("banco");
+	const s = last("database");
 	assert.ok(s.gateway.errorPct > 80);
 	assert.ok(s.gateway.p95 >= 2000);
 });
 
 test("URL input is clamped or whitelisted", () => {
-	assert.equal(parse("cenario=toString").scenario, "normal");
+	assert.equal(parse("scenario=toString").scenario, "normal");
 	assert.equal(parse("").fault, null);
-	assert.equal(parse("alvo=database&lat=1&erro=0").fault, null);
-	assert.deepEqual(parse("alvo=xyz&lat=9999&erro=-5&dur=7&fim=abc").fault, {
-		target: "database",
-		latencyX: 30,
-		errorPct: 0,
-		down: false,
-		durationMin: 20,
-		endedAgoMin: 0,
-	});
+	assert.equal(parse("target=database&lat=1&error=0").fault, null);
+	assert.deepEqual(
+		parse("target=xyz&lat=9999&error=-5&dur=7&ended=abc").fault,
+		{
+			target: "database",
+			latencyX: 30,
+			errorPct: 0,
+			down: false,
+			durationMin: 20,
+			endedAgoMin: 0,
+		},
+	);
 });
 
 test("a recovered fault leaves the latest minutes normal", () => {
-	const { fault } = parse("alvo=payment&erro=50&dur=5&fim=10");
+	const { fault } = parse("target=payment&error=50&dur=5&ended=10");
 	assert.deepEqual(faultRange(fault, 60), [45, 49]);
 	assert.equal(faultRange(fault, 10), undefined);
 	const points = simulate(fault, NOW)[0].points;

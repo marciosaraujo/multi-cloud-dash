@@ -1,6 +1,6 @@
 export function PageHeader({
 	title,
-	badge = "Dados simulados, para demonstração",
+	badge = "Simulated data, for demonstration",
 	children,
 }: {
 	title: string;

@@ -15,11 +15,11 @@ import {
 
 export function meta(_: Route.MetaArgs) {
 	return [
-		{ title: "Visão geral · Observability Lab" },
+		{ title: "Overview · Observability Lab" },
 		{
 			name: "description",
 			content:
-				"Laboratório de observabilidade com telemetria simulada: golden signals e falhas injetadas.",
+				"Observability lab with simulated telemetry: golden signals and injected faults.",
 		},
 	];
 }
@@ -29,7 +29,7 @@ export function loader({ request }: Route.LoaderArgs) {
 	return { selection, services: simulate(selection.fault) };
 }
 
-const fmt = (v: number) => v.toLocaleString("pt-BR");
+const fmt = (v: number) => v.toLocaleString("en-US");
 
 export default function Home({ loaderData }: Route.ComponentProps) {
 	const { selection, services } = loaderData;
@@ -41,10 +41,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<Shell lastUpdatedAt={new Date(times[times.length - 1]).toISOString()}>
-			<PageHeader title="Os 4 golden signals de uma loja">
-				Uma requisição passa por API Gateway → Checkout → Pagamento → Banco de
-				dados. Os gráficos mostram o que o usuário sente no gateway nos últimos{" "}
-				{WINDOW_MIN} minutos. Escolha um cenário ou monte o seu na página Caos.
+			<PageHeader title="The 4 golden signals of an online shop">
+				A request goes through API Gateway → Checkout → Payment → Database. The
+				charts show what the user feels at the gateway over the last{" "}
+				{WINDOW_MIN} minutes. Pick a scenario or build your own on the Chaos
+				page.
 			</PageHeader>
 			<ScenarioPicker selection={selection} />
 
@@ -52,8 +53,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			<div key={selection.scenario} className="mt-6 grid gap-4 lg:grid-cols-2">
 				<TimeChart
 					{...chart}
-					title="Latência"
-					hint="Quanto demora. p95 = 95% das requisições são mais rápidas que isso."
+					title="Latency"
+					hint="How long it takes. p95 = 95% of requests are faster than this."
 					unit="ms"
 					series={[
 						{
@@ -75,12 +76,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				/>
 				<TimeChart
 					{...chart}
-					title="Tráfego"
-					hint="Quanta demanda chega ao sistema."
+					title="Traffic"
+					hint="How much demand reaches the system."
 					unit="req/s"
 					series={[
 						{
-							label: "Requisições",
+							label: "Requests",
 							color: "series-1",
 							values: points.map((p) => p.rps),
 						},
@@ -88,12 +89,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				/>
 				<TimeChart
 					{...chart}
-					title="Erros"
-					hint="Fração das requisições que falham."
+					title="Errors"
+					hint="Fraction of requests that fail."
 					unit="%"
 					series={[
 						{
-							label: "Taxa de erro",
+							label: "Error rate",
 							color: "series-1",
 							values: points.map((p) => p.errorPct),
 						},
@@ -101,12 +102,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				/>
 				<TimeChart
 					{...chart}
-					title="Saturação"
-					hint="Quão perto do limite está o recurso mais cheio da cadeia."
+					title="Saturation"
+					hint="How close to its limit the fullest resource in the chain is."
 					unit="%"
 					series={[
 						{
-							label: "Pior serviço",
+							label: "Worst service",
 							color: "series-1",
 							values: times.map((_, i) =>
 								Math.max(...services.map((s) => s.points[i].saturationPct)),
@@ -117,10 +118,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			</div>
 
 			<section className="mt-8">
-				<h2 className="text-sm font-semibold">Onde está o problema?</h2>
+				<h2 className="text-sm font-semibold">Where is the problem?</h2>
 				<p className="mt-1 text-xs text-muted">
-					Último minuto, do usuário até a dependência mais profunda. Latência e
-					erros incluem o que vem das dependências.
+					Last minute, from the user down to the deepest dependency. Latency and
+					errors include what comes from dependencies.
 				</p>
 				<div className="mt-3">
 					<ServiceTable services={services} />
@@ -129,13 +130,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 			<details className="mt-6 text-sm">
 				<summary className="cursor-pointer text-muted">
-					Ver os dados do gateway em tabela
+					View the gateway data as a table
 				</summary>
 				<div className="mt-3 max-h-80 overflow-auto rounded-xl border border-line bg-surface">
 					<table className="w-full text-right tabular-nums">
 						<thead className="text-xs text-muted">
 							<tr>
-								{["UTC", "p50 ms", "p95 ms", "p99 ms", "req/s", "erros %"].map(
+								{["UTC", "p50 ms", "p95 ms", "p99 ms", "req/s", "errors %"].map(
 									(h) => (
 										<th key={h} className="px-3 py-2 font-medium">
 											{h}
