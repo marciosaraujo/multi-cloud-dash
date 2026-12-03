@@ -39,7 +39,7 @@ export function Sparkline({
 				strokeWidth="1.5"
 				strokeLinejoin="round"
 				strokeLinecap="round"
-				className="text-cyan-300"
+				className="stroke-series-1"
 			/>
 		</svg>
 	);

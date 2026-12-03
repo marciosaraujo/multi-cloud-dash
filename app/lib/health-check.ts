@@ -8,101 +8,158 @@ const TIMEOUT_MS = 5000;
 const CACHE_TTL_S = 60;
 const USER_AGENT = "multi-cloud-dash/1.0 (+health-check)";
 
-// statuspage.io v2 status.json schema (Cloudflare, GitHub, Oracle, ...)
-interface StatuspageStatus {
-	status?: {
-		indicator?: "none" | "minor" | "major" | "critical" | string;
-		description?: string;
-	};
+interface Verdict {
+	status: ServiceStatus;
+	message?: string;
 }
 
-function indicatorToStatus(indicator: string | undefined): ServiceStatus {
-	switch (indicator) {
-		case "none":
-			return "up";
-		case "minor":
-		case "major":
-			return "degraded";
-		case "critical":
-			return "down";
-		default:
-			return "unknown";
+// statuspage.io v2 (status.json and summary.json)
+interface Statuspage {
+	status?: { indicator?: string; description?: string };
+	components?: { name: string; status: string; group?: boolean }[];
+}
+
+interface AzureDevOpsHealth {
+	services?: { id: string; geographies: { id: string; health: string }[] }[];
+}
+
+const INDICATOR: Record<string, ServiceStatus> = {
+	none: "up",
+	minor: "degraded",
+	major: "degraded",
+	critical: "down",
+};
+
+const COMPONENT: Record<string, ServiceStatus> = {
+	operational: "up",
+	under_maintenance: "degraded",
+	degraded_performance: "degraded",
+	partial_outage: "degraded",
+	major_outage: "down",
+};
+
+const ADO_HEALTH: Record<string, ServiceStatus> = {
+	healthy: "up",
+	advisory: "up", // informational notice, nothing is impaired
+	degraded: "degraded",
+	unhealthy: "down",
+};
+
+const RANK: Record<ServiceStatus, number> = {
+	up: 0,
+	unknown: 1,
+	degraded: 2,
+	down: 3,
+};
+
+const worst = (all: ServiceStatus[]) =>
+	all.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), "up");
+
+// Being refused (401, 403, 429) or hitting a 5xx is loss of visibility, not
+// proof that the provider is down: UNKNOWN, never DOWN.
+function httpVerdict(code: number): Verdict {
+	if (code >= 200 && code < 400) return { status: "up" };
+	if ([401, 403, 429].includes(code))
+		return { status: "unknown", message: `Sonda recusada (HTTP ${code})` };
+	if (code >= 400 && code < 500) return { status: "degraded" };
+	return { status: "unknown" };
+}
+
+const BROKEN_CONTRACT: Verdict = {
+	status: "unknown",
+	message: "Resposta fora do formato esperado",
+};
+
+// Turn a response into a verdict. For the JSON probes a 200 is not enough: the
+// body has to say what we expect, otherwise the probe itself is blind.
+export function interpret(
+	def: ServiceDefinition,
+	code: number,
+	body: unknown,
+): Verdict {
+	if (def.type === "http") return httpVerdict(code);
+	if (code < 200 || code >= 300)
+		return { status: "unknown", message: `HTTP ${code}` };
+	if (typeof body !== "object" || body === null) return BROKEN_CONTRACT;
+
+	if (def.type === "statuspage") {
+		const { status } = body as Statuspage;
+		const verdict = INDICATOR[status?.indicator ?? ""];
+		return verdict
+			? { status: verdict, message: status?.description }
+			: BROKEN_CONTRACT;
 	}
-}
 
-function httpCodeToStatus(code: number): ServiceStatus {
-	if (code >= 200 && code < 400) return "up";
-	// 429 (rate limit) and 5xx are loss-of-visibility, not provider downtime —
-	// they map to UNKNOWN, never DOWN (spec §6). Other 4xx is degraded.
-	if (code === 429 || code >= 500) return "unknown";
-	if (code >= 400) return "degraded";
-	return "unknown";
+	if (def.type === "components") {
+		const { components, status } = body as Statuspage;
+		if (!Array.isArray(components)) return BROKEN_CONTRACT;
+		const found = (def.components ?? []).map((name) => {
+			const c = components.find((x) => !x.group && x.name === name);
+			return { name, raw: c?.status ?? "não encontrado" };
+		});
+		const verdicts = found.map((f) => COMPONENT[f.raw] ?? "unknown");
+		const affected = found.filter((f) => f.raw !== "operational");
+		const detail = affected.length
+			? affected.map((f) => `${f.name}: ${f.raw}`).join(", ")
+			: `${found.length} componentes operacionais`;
+		return {
+			status: worst(verdicts),
+			message: `${detail} (indicador global: ${status?.indicator ?? "?"})`,
+		};
+	}
+
+	const { services } = body as AzureDevOpsHealth;
+	if (!Array.isArray(services)) return BROKEN_CONTRACT;
+	const regional = services.flatMap((s) =>
+		(s.geographies ?? [])
+			.filter((g) => g.id === def.geography)
+			.map((g) => ({ name: s.id, health: g.health })),
+	);
+	if (!regional.length) return BROKEN_CONTRACT;
+	const affected = regional.filter((r) => r.health !== "healthy");
+	return {
+		status: worst(regional.map((r) => ADO_HEALTH[r.health] ?? "unknown")),
+		message: affected.length
+			? affected.map((r) => `${r.name}: ${r.health}`).join(", ")
+			: `${regional.length} serviços saudáveis na região ${def.geography}`,
+	};
 }
 
 async function runCheck(def: ServiceDefinition): Promise<ServiceHealth> {
-	const checkedAt = new Date().toISOString();
-	const start = Date.now();
-
-	const base: ServiceHealth = {
+	const base = {
 		serviceId: def.id,
 		name: def.name,
-		provider: def.provider,
-		status: "unknown",
-		latencyMs: null,
-		checkedAt,
+		checkedAt: new Date().toISOString(),
 	};
+	const start = Date.now();
 
 	try {
 		const res = await fetch(def.url, {
 			headers: {
 				"User-Agent": USER_AGENT,
-				Accept:
-					def.type === "status-api" ? "application/json" : "text/html,*/*",
+				Accept: def.type === "http" ? "text/html,*/*" : "application/json",
 			},
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 			redirect: "follow",
 		});
 		const latencyMs = Date.now() - start;
-
-		if (def.type === "status-api") {
-			let indicator: string | undefined;
-			let message: string | undefined;
-			try {
-				const data = (await res.json()) as StatuspageStatus;
-				indicator = data.status?.indicator;
-				message = data.status?.description;
-			} catch {
-				// Unparseable body: fall back to the HTTP code.
-			}
-			return {
-				...base,
-				status: indicator
-					? indicatorToStatus(indicator)
-					: httpCodeToStatus(res.status),
-				latencyMs,
-				statusCode: res.status,
-				indicator,
-				message,
-			};
-		}
-
+		// An unparseable body becomes null, which `interpret` reports.
+		const body =
+			def.type === "http" ? null : await res.json().catch(() => null);
 		return {
 			...base,
-			status: httpCodeToStatus(res.status),
 			latencyMs,
 			statusCode: res.status,
+			...interpret(def, res.status, body),
 		};
 	} catch (err) {
-		const latencyMs = Date.now() - start;
 		const message =
 			err instanceof Error && err.name === "TimeoutError"
-				? `Timed out after ${TIMEOUT_MS}ms`
+				? `Sem resposta em ${TIMEOUT_MS} ms`
 				: err instanceof Error
 					? err.message
-					: "Unknown error";
-		// Timeout / DNS / connection errors are loss-of-visibility, not confirmed
-		// downtime — UNKNOWN, never DOWN (spec §6). Only a provider's own status
-		// API reporting "critical" yields DOWN.
+					: "Erro desconhecido";
+		// Timeout / DNS / connection errors: we cannot see, so UNKNOWN.
 		return { ...base, status: "unknown", latencyMs: null, message };
 	}
 }
@@ -184,20 +241,17 @@ async function mapLimit<T, R>(
 export async function checkAll(
 	defs: ServiceDefinition[],
 ): Promise<ServiceHealth[]> {
-	const results = await mapLimit(defs, MAX_CONCURRENCY, (d) =>
-		checkService(d),
-	);
+	const results = await mapLimit(defs, MAX_CONCURRENCY, (d) => checkService(d));
 	return results.map((r, i) =>
 		r.status === "fulfilled"
 			? r.value
 			: {
 					serviceId: defs[i].id,
 					name: defs[i].name,
-					provider: defs[i].provider,
 					status: "unknown" as const,
 					latencyMs: null,
 					checkedAt: new Date().toISOString(),
-					message: "Check failed unexpectedly",
+					message: "A sonda falhou inesperadamente",
 				},
 	);
 }

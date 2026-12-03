@@ -1,11 +1,22 @@
 @import "tailwindcss" source(".");
 
 @theme {
-	--font-sans:
-		"Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-		"Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-	--font-mono:
-		"JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+	--font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+
+	--color-page: #0b0b0b;
+	--color-surface: #191919;
+	--color-ink: #efefef;
+	--color-muted: #9c9c9c;
+	--color-line: #303030;
+
+	/* chart series (validated for the dark surface) and reserved status colors */
+	--color-series-1: #338ced;
+	--color-series-2: #e76624;
+	--color-series-3: #00a888;
+	--color-good: #0aac23;
+	--color-warning: #fbb315;
+	--color-critical: #dc3c3d;
 }
 
 html {
@@ -14,25 +25,6 @@ html {
 
 html,
 body {
-	@apply text-slate-50;
+	@apply bg-page text-ink antialiased;
 	min-height: 100%;
-	background-color: #020617;
-	/* Liquid-glass ambient: layered radial glows over a deep slate base. */
-	background-image:
-		radial-gradient(
-			55rem 55rem at 15% -10%,
-			rgba(56, 189, 248, 0.16),
-			transparent 60%
-		),
-		radial-gradient(
-			50rem 50rem at 95% 0%,
-			rgba(59, 130, 246, 0.14),
-			transparent 55%
-		),
-		radial-gradient(
-			60rem 60rem at 50% 120%,
-			rgba(99, 102, 241, 0.12),
-			transparent 60%
-		);
-	background-attachment: fixed;
 }
