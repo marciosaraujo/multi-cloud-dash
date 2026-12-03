@@ -1,4 +1,10 @@
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
+
+const NAV = [
+	{ to: "/", label: "Visão geral" },
+	{ to: "/sondas", label: "Sondas reais" },
+	{ to: "/about", label: "Sobre" },
+];
 
 export function Shell({
 	children,
@@ -9,43 +15,40 @@ export function Shell({
 }) {
 	return (
 		<div className="min-h-screen">
-			<header className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/40 backdrop-blur-xl">
-				<div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
-					<Link to="/" className="flex items-center gap-2.5">
-						<span className="relative flex size-2.5">
-							<span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/70" />
-							<span className="relative inline-flex size-2.5 rounded-full bg-emerald-400" />
-						</span>
-						<span className="font-semibold tracking-tight">
-							Multi-Cloud Health
-						</span>
-						<span className="hidden border-l border-white/10 pl-2.5 font-mono text-[11px] text-slate-500 sm:inline">
-							Márcio Araújo · DevOps/SRE
-						</span>
+			<header className="border-b border-line">
+				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+					<Link to="/" className="font-semibold tracking-tight">
+						Observability Lab
 					</Link>
-
-					<div className="flex items-center gap-3 text-xs">
-						{lastUpdatedAt ? (
-							<span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-slate-300 backdrop-blur-md">
-								Last update {new Date(lastUpdatedAt).toLocaleTimeString()}
-							</span>
-						) : null}
-						<Link
-							to="/about"
-							className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-300 backdrop-blur-md transition hover:border-cyan-300/50 hover:text-cyan-100"
-						>
-							About
-						</Link>
+					<nav className="flex flex-wrap items-center gap-1 text-sm">
+						{NAV.map((item) => (
+							<NavLink
+								key={item.to}
+								to={item.to}
+								end
+								className={({ isActive }) =>
+									`rounded-md px-3 py-1.5 transition hover:text-ink ${isActive ? "bg-surface text-ink" : "text-muted"}`
+								}
+							>
+								{item.label}
+							</NavLink>
+						))}
 						<a
 							href="https://github.com/marciosaraujo/multi-cloud-dash"
-							className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-300 backdrop-blur-md transition hover:border-cyan-300/50 hover:text-cyan-100"
+							className="rounded-md px-3 py-1.5 text-muted transition hover:text-ink"
 						>
-							Source
+							Código
 						</a>
-					</div>
+					</nav>
 				</div>
 			</header>
-			<main className="mx-auto max-w-6xl px-4 py-8 md:py-10">{children}</main>
+			<main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+			<footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-muted">
+				Márcio Araújo · DevOps/SRE
+				{lastUpdatedAt
+					? ` · última coleta ${new Date(lastUpdatedAt).toISOString().slice(11, 19)} UTC`
+					: ""}
+			</footer>
 		</div>
 	);
 }

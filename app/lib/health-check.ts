@@ -93,7 +93,6 @@ async function runCheck(def: ServiceDefinition): Promise<ServiceHealth> {
 			statusCode: res.status,
 		};
 	} catch (err) {
-		const latencyMs = Date.now() - start;
 		const message =
 			err instanceof Error && err.name === "TimeoutError"
 				? `Timed out after ${TIMEOUT_MS}ms`

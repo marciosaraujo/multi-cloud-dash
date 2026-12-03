@@ -37,10 +37,10 @@ export default function About() {
 	return (
 		<Shell>
 			<Link
-				to="/"
+				to="/sondas"
 				className="text-sm text-slate-400 transition hover:text-cyan-100"
 			>
-				← Overview
+				← Sondas reais
 			</Link>
 			<h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-50 md:text-3xl">
 				About this dashboard
