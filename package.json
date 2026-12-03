@@ -1,18 +1,6 @@
 {
 	"name": "multi-cloud-dash",
-	"description": "Build a full-stack web application with React Router 7.",
-	"cloudflare": {
-		"label": "React Router Framework Starter",
-		"products": [
-			"Workers"
-		],
-		"categories": [
-			"storage"
-		],
-		"preview_icon_url": "https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/36a99c4a-8919-4e6e-ac9e-e55974407200/public",
-		"preview_image_url": "https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/65455e96-7992-425f-44e4-30f3e7d7f900/preview",
-		"publish": true
-	},
+	"description": "Observability lab with simulated telemetry and a few real synthetic probes.",
 	"dependencies": {
 		"isbot": "5.1.32",
 		"react": "19.2.1",
@@ -44,7 +32,7 @@
 	"scripts": {
 		"build": "react-router build",
 		"cf-typegen": "wrangler types && react-router typegen",
-		"check": "npm run test && tsc && react-router build && wrangler deploy --dry-run",
+		"check": "npm run test && npm run lint && react-router typegen && tsc -b && react-router build && wrangler deploy --dry-run",
 		"deploy": "wrangler deploy",
 		"dev": "react-router dev",
 		"format": "prettier --write .",

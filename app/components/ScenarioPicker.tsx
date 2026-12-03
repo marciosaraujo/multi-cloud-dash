@@ -1,13 +1,11 @@
 import { Link } from "react-router";
+import { chip } from "~/components/chip";
 import {
 	SCENARIOS,
 	describeFault,
 	type Scenario,
 	type Selection,
 } from "~/lib/sim";
-
-const chip = (active: boolean) =>
-	`rounded-md border px-3 py-1.5 transition ${active ? "border-ink bg-ink text-page" : "border-line text-muted hover:text-ink"}`;
 
 // Preset links for the current page; the choice lives in the URL.
 export function ScenarioPicker({ selection }: { selection: Selection }) {

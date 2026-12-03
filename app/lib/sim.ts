@@ -8,7 +8,7 @@ export const SLOW_MS = 400; // a request slower than this counts against the lat
 
 const BASE_RPS = 120;
 const TIMEOUT_MS = 2000;
-const SIGMA = 0.45; // log-normal spread: p95 ≈ 2.1× and p99 ≈ 2.85× the median
+export const SIGMA = 0.45; // log-normal spread: p95 ≈ 2.1× and p99 ≈ 2.85× the median
 
 // Ordered from the deepest dependency up: each service calls the one before it.
 const CHAIN = [
@@ -151,6 +151,17 @@ export function parseSelection(params: URLSearchParams): Selection {
 	return { scenario: "custom", fault: injectsNothing ? null : fault };
 }
 
+const FAULT_PARAMS = ["cenario", "alvo", "lat", "erro", "fora", "dur", "fim"];
+
+// The part of a query string that selects the fault, without page filters.
+export function faultSearch(search: string): string {
+	const from = new URLSearchParams(search);
+	const kept = new URLSearchParams(
+		[...from].filter(([key]) => FAULT_PARAMS.includes(key)),
+	).toString();
+	return kept ? `?${kept}` : "";
+}
+
 export function describeFault(fault: Fault | null): string {
 	if (!fault) return "Nenhuma falha injetada.";
 	const name = TARGETS.find((t) => t.id === fault.target)?.name;
@@ -188,6 +199,10 @@ export interface Point {
 	p95: number;
 	p99: number;
 	saturationPct: number;
+	// This service alone, without its dependencies.
+	ownMs: number; // median
+	ownError: number; // probability, 0–1
+	timedOut: boolean;
 }
 
 export type Health = "ok" | "alerta" | "critico";
@@ -196,16 +211,20 @@ export interface ServiceSeries {
 	id: ServiceId;
 	name: string;
 	p95TargetMs: number;
+	baseOwnMs: number;
 	points: Point[];
 }
 
-// Deterministic noise in [1 - spread, 1 + spread].
-function jitter(seed: number, spread: number): number {
+// Deterministic "random" number in [0, 1] for a seed.
+export function noise(seed: number): number {
 	let x = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
 	x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
-	x = (x ^ (x >>> 16)) >>> 0;
-	return 1 + (x / 0xffffffff - 0.5) * 2 * spread;
+	return ((x ^ (x >>> 16)) >>> 0) / 0xffffffff;
 }
+
+// Deterministic noise in [1 - spread, 1 + spread].
+const jitter = (seed: number, spread: number) =>
+	1 + (noise(seed) - 0.5) * 2 * spread;
 
 // P(X > limit) for a log-normal with the given median. JS has no erf; this is
 // the Abramowitz–Stegun 7.1.26 approximation (error < 2e-7).
@@ -235,6 +254,7 @@ export function simulate(
 		id: s.id,
 		name: s.name,
 		p95TargetMs: s.p95TargetMs,
+		baseOwnMs: s.ownMs,
 		points: [],
 	}));
 
@@ -275,12 +295,17 @@ export function simulate(
 				: { p50: ownMs, p95: ownMs * 2.1, p99: ownMs * 2.85 };
 
 			// ponytail: percentiles don't really add; summing them is a teaching
-			// approximation. Sample whole requests if traces ever need to match.
+			// approximation, so sampled traces only roughly match these numbers.
 			dep = {
 				p50: own.p50 + dep.p50,
 				p95: own.p95 + dep.p95,
 				p99: own.p99 + dep.p99,
 				error: 1 - (1 - Math.min(1, error)) * (1 - dep.error),
+			};
+			const alone = {
+				ownMs: own.p50,
+				ownError: Math.min(1, error),
+				timedOut,
 			};
 
 			series[k].points.push({
@@ -292,6 +317,7 @@ export function simulate(
 				p95: round(dep.p95),
 				p99: round(dep.p99),
 				saturationPct: round(Math.min(100, saturation)),
+				...alone,
 			});
 		});
 	}
@@ -316,3 +342,5 @@ export function healthOf(point: Point, p95TargetMs: number): Health {
 }
 
 export const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
+export const hhmmss = (t: number | string) =>
+	new Date(t).toISOString().slice(11, 19);

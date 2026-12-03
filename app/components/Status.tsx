@@ -3,6 +3,7 @@ const TONES = {
 	good: { icon: "●", color: "text-good" },
 	warning: { icon: "▲", color: "text-warning" },
 	critical: { icon: "■", color: "text-critical" },
+	unknown: { icon: "○", color: "text-muted" },
 };
 
 export function Status({

@@ -213,6 +213,14 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 					<Link to={{ pathname: "/", search }} className="underline">
 						Ver nos golden signals
 					</Link>
+					{" · "}
+					<Link to={{ pathname: "/traces", search }} className="underline">
+						nos traces
+					</Link>
+					{" · "}
+					<Link to={{ pathname: "/logs", search }} className="underline">
+						nos logs
+					</Link>
 				</p>
 			</section>
 

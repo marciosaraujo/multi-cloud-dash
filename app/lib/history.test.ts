@@ -35,7 +35,6 @@ function check(
 	return {
 		serviceId: "svc",
 		name: "svc",
-		provider: "cloudflare",
 		status,
 		latencyMs,
 		checkedAt: new Date().toISOString(),
@@ -146,4 +145,22 @@ test("degradedSince stays null on unknown (loss of visibility, not incident)", a
 	await recordChecks(env, [check("unknown", null)]);
 	state = await readState(env);
 	assert.equal(state!.services.svc.degradedSince, since); // preservado
+});
+
+test("p95 keeps the samples from the end of the day", async () => {
+	const kv = fakeKV();
+	const env = envWith(kv);
+	for (let i = 0; i < 288; i++) {
+		await recordChecks(env, [check("up", i < 250 ? 10 : 900)]);
+	}
+	const { latencySamples } = (await readState(env))!.services.svc.today;
+	assert.equal(latencySamples.length, 288);
+	assert.equal(latencySamples.at(-1), 900);
+});
+
+test("removed probes leave the live state", async () => {
+	const env = envWith(fakeKV());
+	await recordChecks(env, [{ ...check("up", 10), serviceId: "old" }]);
+	await recordChecks(env, [check("up", 10)]);
+	assert.deepEqual(Object.keys((await readState(env))!.services), ["svc"]);
 });

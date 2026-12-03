@@ -1,10 +1,10 @@
 import type { DailyAgg } from "~/lib/history";
 
 const BAR_COLOR: Record<string, string> = {
-	up: "bg-emerald-400",
-	degraded: "bg-amber-400",
-	down: "bg-rose-400",
-	unknown: "bg-slate-500",
+	up: "bg-good",
+	degraded: "bg-warning",
+	down: "bg-critical",
+	unknown: "bg-muted",
 };
 
 // 30-day uptime bar. Days without data render grey (no-data is more honest than
@@ -27,17 +27,18 @@ export function UptimeBar({
 	return (
 		<div
 			className="flex items-end gap-[2px]"
-			aria-label={`${range}-day uptime`}
+			role="img"
+			aria-label={`Disponibilidade dos últimos ${range} dias`}
 		>
 			{slots.map((d, i) => (
 				<span
 					key={d ? d.date : `pad-${i}`}
 					title={
 						d
-							? `${d.date} · ${d.uptimePct}% uptime · p95 ${d.p95LatencyMs ?? "—"}ms · ${d.checks} checks`
-							: "no data"
+							? `${d.date} · ${d.uptimePct}% disponível · p95 ${d.p95LatencyMs ?? "—"} ms · ${d.checks} checagens`
+							: "sem dados"
 					}
-					className={`h-7 w-[6px] rounded-[2px] ${d ? BAR_COLOR[d.worst] : "bg-slate-700/50"}`}
+					className={`h-7 w-[6px] rounded-[2px] ${d ? BAR_COLOR[d.worst] : "bg-line"}`}
 				/>
 			))}
 		</div>

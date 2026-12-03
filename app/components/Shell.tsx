@@ -1,8 +1,11 @@
 import { Link, NavLink, useLocation } from "react-router";
+import { faultSearch } from "~/lib/sim";
 
 const NAV = [
 	{ to: "/", label: "Visão geral", lab: true },
 	{ to: "/slos", label: "SLOs", lab: true },
+	{ to: "/traces", label: "Traces", lab: true },
+	{ to: "/logs", label: "Logs", lab: true },
 	{ to: "/caos", label: "Caos", lab: true },
 	{ to: "/sondas", label: "Sondas reais" },
 	{ to: "/about", label: "Sobre" },
@@ -16,7 +19,7 @@ export function Shell({
 	lastUpdatedAt?: string | null;
 }) {
 	// The injected fault lives in the URL: carry it between the lab pages.
-	const { search } = useLocation();
+	const search = faultSearch(useLocation().search);
 
 	return (
 		<div className="min-h-screen">

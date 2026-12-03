@@ -9,7 +9,7 @@ const STATE_KEY = "state:current";
 const HISTORY_KEY = "history:daily";
 
 const LATENCY_RING = 48; // ~4h of 5-min samples for the sparkline
-const RESERVOIR = 200; // cap on daily latency samples kept for p95
+const SAMPLES_PER_DAY = 288; // one every 5 minutes, all kept for p95
 const RETENTION_DAYS = 31;
 
 // The HEALTH_KV binding only appears on `Env` after the one-time bootstrap +
@@ -166,9 +166,9 @@ export async function recordChecks(
 		if (typeof r.latencyMs === "number") {
 			s.lastLatencyMs = r.latencyMs;
 			s.latencyRing = [...s.latencyRing, r.latencyMs].slice(-LATENCY_RING);
-			if (s.today.latencySamples.length < RESERVOIR) {
-				s.today.latencySamples.push(r.latencyMs);
-			}
+			s.today.latencySamples = [...s.today.latencySamples, r.latencyMs].slice(
+				-SAMPLES_PER_DAY,
+			);
 		}
 
 		if (s.today.date !== todayUTC) s.today = initToday(todayUTC);
@@ -176,6 +176,12 @@ export async function recordChecks(
 		s.today[r.status]++; // up | degraded | down | unknown
 
 		state.services[r.serviceId] = s;
+	}
+
+	// Drop probes that no longer exist; their past days stay in history:daily.
+	const current = new Set(results.map((r) => r.serviceId));
+	for (const id of Object.keys(state.services)) {
+		if (!current.has(id)) delete state.services[id];
 	}
 
 	state.updatedAt = now.toISOString();

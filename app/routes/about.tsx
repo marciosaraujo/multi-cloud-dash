@@ -1,158 +1,95 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/about";
 import { Shell } from "~/components/Shell";
-import { PROVIDERS, SERVICES } from "~/lib/services";
 
 export function meta(_: Route.MetaArgs) {
 	return [
-		{ title: "About · Multi-Cloud Health" },
+		{ title: "Sobre · Observability Lab" },
 		{
 			name: "description",
-			content:
-				"About the Multi-Cloud Health Dashboard — an edge-native status dashboard built with React Router and Cloudflare Workers.",
+			content: "O que o Observability Lab demonstra e como foi construído.",
 		},
 	];
 }
 
-function Panel({
-	title,
-	children,
-}: {
-	title: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<section className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-5 shadow-[0_18px_45px_rgba(2,6,23,0.5)] backdrop-blur-xl md:p-6">
-			<h2 className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
-				{title}
-			</h2>
-			<div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-300">
-				{children}
-			</div>
-		</section>
-	);
-}
+const CONCEPTS = [
+	{
+		to: "/",
+		page: "Visão geral",
+		text: "Os 4 golden signals: latência (p50, p95, p99), tráfego, erros e saturação.",
+	},
+	{
+		to: "/slos",
+		page: "SLOs",
+		text: "SLI, SLO, error budget e alertas por burn rate com janela longa e curta.",
+	},
+	{
+		to: "/traces",
+		page: "Traces",
+		text: "Waterfall de spans, tempo próprio, origem do erro e amostragem.",
+	},
+	{
+		to: "/logs",
+		page: "Logs",
+		text: "Logs estruturados em JSON, correlacionados pelo trace_id.",
+	},
+	{
+		to: "/caos",
+		page: "Caos",
+		text: "Injeção de falhas para ver o efeito nos outros painéis.",
+	},
+	{
+		to: "/sondas",
+		page: "Sondas reais",
+		text: "Monitoria sintética e as armadilhas que geram falso positivo.",
+	},
+];
 
 export default function About() {
 	return (
 		<Shell>
-			<Link
-				to="/sondas"
-				className="text-sm text-slate-400 transition hover:text-cyan-100"
-			>
-				← Sondas reais
-			</Link>
-			<h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-50 md:text-3xl">
-				About this dashboard
+			<h1 className="text-2xl font-semibold tracking-tight">
+				Sobre o laboratório
 			</h1>
-			<p className="mt-2 max-w-2xl text-sm text-slate-400">
-				A single-pane-of-glass view of the health of critical cloud and SaaS
-				providers, served from the edge.
+			<p className="mt-2 max-w-2xl text-sm text-muted">
+				Um projeto de demonstração para explicar conceitos de observabilidade
+				com exemplos que dá para quebrar sem medo. Não é uma ferramenta de
+				monitoração para produção.
 			</p>
 
-			<div className="mt-6 grid gap-4 lg:grid-cols-2">
-				<Panel title="What it does">
-					<p>
-						Multi-Cloud Health aggregates the public status of{" "}
-						{PROVIDERS.length} providers across {SERVICES.length} services into
-						one fast, read-only dashboard. Instead of jumping between separate
-						status pages, you get a global overview plus per-provider and
-						per-service detail.
-					</p>
-					<p>
-						Each check runs server-side on every request (with a short edge
-						cache), so what you see is the current state — not a stale snapshot.
-					</p>
-				</Panel>
-
-				<Panel title="History & persistence">
-					<p>
-						A cron trigger runs the same checks every 5 minutes (UTC) and folds
-						the result into Workers KV: one live snapshot plus daily aggregates
-						kept for 31 days. The 30-day bar and latency sparkline read from
-						that store — no external database, all on the free tier.
-					</p>
-					<p>
-						Uptime is <span className="text-slate-200">strict</span>: only fully
-						operational counts as available. Timeouts, rate limits (429) and 5xx
-						map to <span className="text-slate-200">UNKNOWN</span> — a loss of
-						visibility, never DOWN. Only a provider's own status API declaring
-						"critical" yields DOWN, and days with no data render grey, not
-						green.
-					</p>
-				</Panel>
-
-				<Panel title="How the checks work">
-					<p>Two kinds of checks feed a normalized status model:</p>
-					<ul className="list-disc space-y-1 pl-5">
-						<li>
-							<span className="text-slate-200">status-api</span> — parses the
-							statuspage.io indicator (Cloudflare, GitHub, Oracle, OpenAI,
-							Anthropic, npm, Discord, Atlassian) into operational / degraded /
-							down.
-						</li>
-						<li>
-							<span className="text-slate-200">http</span> — measures HTTP
-							status code and latency for providers without an open status API.
-						</li>
-					</ul>
-					<p>
-						Checks run in parallel with a 5s timeout, so one slow provider never
-						blocks the page.
-					</p>
-				</Panel>
-
-				<Panel title="Tech stack">
-					<ul className="space-y-1.5">
-						<li>
-							<span className="text-slate-200">React Router 7</span> — SSR with
-							server-side data loaders.
-						</li>
-						<li>
-							<span className="text-slate-200">Cloudflare Workers</span> — edge
-							runtime; checks and rendering run close to the user.
-						</li>
-						<li>
-							<span className="text-slate-200">
-								TypeScript + Tailwind CSS 4
-							</span>{" "}
-							— typed end to end, liquid-glass UI.
-						</li>
-						<li>
-							<span className="text-slate-200">Vite + Wrangler</span> — build
-							and deploy toolchain.
-						</li>
-					</ul>
-				</Panel>
-
-				<Panel title="Contact">
-					<p>
-						Built by <span className="text-slate-200">Márcio Araújo</span> —
-						DevOps / SRE. This is a portfolio and learning project; feedback and
-						ideas are welcome.
-					</p>
-					<div className="flex flex-wrap gap-3 pt-1">
-						<a
-							href="https://github.com/marciosaraujo"
-							className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-cyan-300/50 hover:text-cyan-100"
+			<ul className="mt-6 grid gap-3 sm:grid-cols-2">
+				{CONCEPTS.map((c) => (
+					<li key={c.to}>
+						<Link
+							to={c.to}
+							className="block h-full rounded-xl border border-line bg-surface p-4 transition hover:border-muted"
 						>
-							GitHub ↗
-						</a>
-						<a
-							href="mailto:marcio@marcioaraujo.net"
-							className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-cyan-300/50 hover:text-cyan-100"
-						>
-							marcio@marcioaraujo.net
-						</a>
-						<a
-							href="https://github.com/marciosaraujo/multi-cloud-dash"
-							className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-cyan-300/50 hover:text-cyan-100"
-						>
-							Source repo ↗
-						</a>
-					</div>
-				</Panel>
-			</div>
+							<p className="font-medium">{c.page}</p>
+							<p className="mt-1 text-sm text-muted">{c.text}</p>
+						</Link>
+					</li>
+				))}
+			</ul>
+
+			<section className="mt-8 max-w-3xl space-y-3 text-sm">
+				<h2 className="font-semibold">O que é simulado e o que é real</h2>
+				<p>
+					A loja (API Gateway, Checkout, Pagamento e Banco de dados) não existe.
+					Métricas, traces e logs são calculados a partir do horário e da falha
+					escolhida na URL, sem banco de dados. Os percentis dos serviços são
+					somados ao longo da cadeia, uma simplificação didática.
+				</p>
+				<p>
+					Só a página de sondas faz chamadas de verdade. Um cron no Cloudflare
+					Workers repete as checagens a cada 5 minutos e guarda o resultado no
+					Workers KV.
+				</p>
+				<h2 className="pt-3 font-semibold">Tecnologia</h2>
+				<p>
+					React Router 7 com renderização no servidor, TypeScript, Tailwind CSS
+					4 e Cloudflare Workers. Os gráficos são SVG, sem biblioteca.
+				</p>
+			</section>
 		</Shell>
 	);
 }
