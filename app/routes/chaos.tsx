@@ -17,7 +17,7 @@ import {
 import { evaluateAll } from "~/lib/slo";
 
 export function meta(_: Route.MetaArgs) {
-	return [{ title: "Caos · Observability Lab" }];
+	return [{ title: "Chaos · Observability Lab" }];
 }
 
 export function loader({ request }: Route.LoaderArgs) {
@@ -40,19 +40,19 @@ export function loader({ request }: Route.LoaderArgs) {
 
 const EXPERIMENTS = [
 	{
-		title: "O alerta que se cala sozinho",
-		text: "Queda de 20 min que terminou há 30. A janela longa ainda está alta, mas a curta já zerou: ninguém é acordado à toa.",
-		search: "?alvo=database&fora=1&dur=20&fim=30",
+		title: "The alert that silences itself",
+		text: "A 20 min outage that ended 30 min ago. The long window is still high, but the short one is already back to zero: nobody gets paged for nothing.",
+		search: "?target=database&down=1&dur=20&ended=30",
 	},
 	{
-		title: "Estourando o budget",
-		text: "Uma hora de banco fora consome mais que o budget de 30 dias.",
-		search: "?alvo=database&fora=1&dur=60",
+		title: "Blowing the budget",
+		text: "One hour with the database down uses more than the whole 30-day budget.",
+		search: "?target=database&down=1&dur=60",
 	},
 	{
-		title: "Vazamento lento",
-		text: "1% de erros por 6 h não passa o limite rápido de 14,4×, mas a regra de 6 h pega.",
-		search: "?alvo=payment&erro=1&dur=360",
+		title: "Slow leak",
+		text: "1% errors for 6 h stays under the fast 14.4× threshold, but the 6 h rule catches it.",
+		search: "?target=payment&error=1&dur=360",
 	},
 ];
 
@@ -81,10 +81,10 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<Shell>
-			<PageHeader title="Caos: quebre a loja">
-				Injete uma falha e veja o efeito aqui, na visão geral e nos SLOs. A
-				falha fica na URL: dá para compartilhar o link, e ela não afeta outros
-				visitantes.
+			<PageHeader title="Chaos: break the shop">
+				Inject a fault and see its effect here, on the overview and on the SLOs.
+				The fault lives in the URL: you can share the link, and it does not
+				affect other visitors.
 			</PageHeader>
 			<ScenarioPicker selection={selection} />
 
@@ -95,9 +95,9 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 				preventScrollReset
 				className="mt-6 grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3"
 			>
-				<Field label="Serviço">
+				<Field label="Service">
 					<select
-						name="alvo"
+						name="target"
 						defaultValue={fault?.target ?? "database"}
 						className={field}
 					>
@@ -108,7 +108,7 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 						))}
 					</select>
 				</Field>
-				<Field label={`Latência multiplicada por (1 a ${LIMITS.latencyX})`}>
+				<Field label={`Latency multiplied by (1 to ${LIMITS.latencyX})`}>
 					<input
 						type="number"
 						name="lat"
@@ -118,17 +118,17 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 						className={field}
 					/>
 				</Field>
-				<Field label="Erros adicionais (%)">
+				<Field label="Additional errors (%)">
 					<input
 						type="number"
-						name="erro"
+						name="error"
 						min={0}
 						max={LIMITS.errorPct}
 						defaultValue={fault?.errorPct ?? 0}
 						className={field}
 					/>
 				</Field>
-				<Field label="Duração">
+				<Field label="Duration">
 					<select
 						name="dur"
 						defaultValue={fault?.durationMin ?? 20}
@@ -141,15 +141,15 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 						))}
 					</select>
 				</Field>
-				<Field label="Situação">
+				<Field label="Status">
 					<select
-						name="fim"
+						name="ended"
 						defaultValue={fault?.endedAgoMin ?? 0}
 						className={field}
 					>
 						{ENDED_AGO.map((m) => (
 							<option key={m} value={m}>
-								{m ? `Terminou há ${m} min` : "Em andamento"}
+								{m ? `Ended ${m} min ago` : "Ongoing"}
 							</option>
 						))}
 					</select>
@@ -157,28 +157,28 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 				<label className="flex items-center gap-2 self-end py-2 text-sm">
 					<input
 						type="checkbox"
-						name="fora"
+						name="down"
 						value="1"
 						defaultChecked={fault?.down}
 						className="size-4"
 					/>
-					Derrubar o serviço (timeout)
+					Take the service down (timeout)
 				</label>
 				<div className="flex items-center gap-4 text-sm sm:col-span-3">
 					<button
 						type="submit"
 						className="rounded-md bg-ink px-4 py-2 font-medium text-page"
 					>
-						Injetar falha
+						Inject fault
 					</button>
-					<Link to="/caos" preventScrollReset className="text-muted">
-						Limpar
+					<Link to="/chaos" preventScrollReset className="text-muted">
+						Clear
 					</Link>
 				</div>
 			</Form>
 
 			<section className="mt-8" aria-live="polite">
-				<h2 className="text-sm font-semibold">Efeito agora</h2>
+				<h2 className="text-sm font-semibold">Effect right now</h2>
 				<div className="mt-3 grid gap-4 sm:grid-cols-2">
 					{slos.map((s) => (
 						<Link
@@ -186,21 +186,19 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 							to={{ pathname: "/slos", search }}
 							className="rounded-xl border border-line bg-surface p-4 text-sm transition hover:border-muted"
 						>
-							<p className="font-medium">SLO de {s.name.toLowerCase()}</p>
+							<p className="font-medium">{s.name} SLO</p>
 							<p className="mt-1 text-muted">
-								Budget restante:{" "}
-								{s.budgetLeftPct.toLocaleString("pt-BR", {
+								Budget remaining:{" "}
+								{s.budgetLeftPct.toLocaleString("en-US", {
 									maximumFractionDigits: 1,
 								})}
 								%
 							</p>
 							<p className="mt-2">
 								{s.firing ? (
-									<Status tone="critical">
-										Alertas disparando: {s.firing}
-									</Status>
+									<Status tone="critical">Alerts firing: {s.firing}</Status>
 								) : (
-									<Status tone="good">Nenhum alerta</Status>
+									<Status tone="good">No alerts</Status>
 								)}
 							</p>
 						</Link>
@@ -211,21 +209,21 @@ export default function Chaos({ loaderData }: Route.ComponentProps) {
 				</div>
 				<p className="mt-3 text-sm">
 					<Link to={{ pathname: "/", search }} className="underline">
-						Ver nos golden signals
+						View in golden signals
 					</Link>
 					{" · "}
 					<Link to={{ pathname: "/traces", search }} className="underline">
-						nos traces
+						in traces
 					</Link>
 					{" · "}
 					<Link to={{ pathname: "/logs", search }} className="underline">
-						nos logs
+						in logs
 					</Link>
 				</p>
 			</section>
 
 			<section className="mt-8">
-				<h2 className="text-sm font-semibold">Experimentos sugeridos</h2>
+				<h2 className="text-sm font-semibold">Suggested experiments</h2>
 				<div className="mt-3 grid gap-4 sm:grid-cols-3">
 					{EXPERIMENTS.map((e) => (
 						<Link

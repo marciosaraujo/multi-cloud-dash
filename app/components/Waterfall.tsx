@@ -2,7 +2,7 @@ import { Status } from "~/components/Status";
 import type { Trace } from "~/lib/traces";
 
 const ms = (v: number) =>
-	`${v.toLocaleString("pt-BR", { maximumFractionDigits: v < 10 ? 1 : 0 })} ms`;
+	`${v.toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 1 : 0 })} ms`;
 
 // One row per span on a shared time axis; indentation shows who called whom.
 export function Waterfall({ trace }: { trace: Trace }) {
@@ -13,13 +13,13 @@ export function Waterfall({ trace }: { trace: Trace }) {
 	return (
 		<>
 			<p className="text-sm">
-				Maior tempo próprio: <strong>{slowest.name}</strong> (
-				{ms(slowest.selfMs)} de {ms(total)}).
+				Largest self time: <strong>{slowest.name}</strong> ({ms(slowest.selfMs)}{" "}
+				of {ms(total)}).
 				{origin ? (
 					<>
 						{" "}
-						O erro começa em <strong>{origin.name}</strong> e sobe até o
-						gateway.
+						The error starts at <strong>{origin.name}</strong> and propagates up
+						to the gateway.
 					</>
 				) : null}
 			</p>
@@ -34,7 +34,7 @@ export function Waterfall({ trace }: { trace: Trace }) {
 							<span className="flex shrink-0 gap-3 tabular-nums">
 								{s.error ? (
 									<Status tone="critical">
-										{s.origin ? "erro (origem)" : "erro"}
+										{s.origin ? "error (origin)" : "error"}
 									</Status>
 								) : null}
 								<span>{ms(s.durationMs)}</span>

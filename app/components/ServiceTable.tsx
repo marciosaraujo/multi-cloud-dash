@@ -2,12 +2,12 @@ import { Status } from "~/components/Status";
 import { healthOf, type ServiceSeries } from "~/lib/sim";
 
 const HEALTH = {
-	ok: { tone: "good", label: "Saudável" },
-	alerta: { tone: "warning", label: "Alerta" },
-	critico: { tone: "critical", label: "Crítico" },
+	ok: { tone: "good", label: "Healthy" },
+	warning: { tone: "warning", label: "Warning" },
+	critical: { tone: "critical", label: "Critical" },
 } as const;
 
-const fmt = (v: number) => v.toLocaleString("pt-BR");
+const fmt = (v: number) => v.toLocaleString("en-US");
 
 // Last simulated minute of each service, from the user-facing one down.
 export function ServiceTable({ services }: { services: ServiceSeries[] }) {
@@ -16,7 +16,7 @@ export function ServiceTable({ services }: { services: ServiceSeries[] }) {
 			<table className="w-full text-left text-sm tabular-nums">
 				<thead className="text-xs text-muted">
 					<tr>
-						{["Serviço", "Estado", "p95 (meta)", "Erros", "Saturação"].map(
+						{["Service", "State", "p95 (target)", "Errors", "Saturation"].map(
 							(h) => (
 								<th key={h} className="px-4 py-2.5 font-medium">
 									{h}

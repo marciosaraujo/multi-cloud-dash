@@ -1,4 +1,4 @@
-// The real synthetic probes behind /sondas. Few on purpose: each one shows a
+// The real synthetic probes behind /probes. Few on purpose: each one shows a
 // different technique, and the lesson that goes with it.
 
 export type ProbeType = "http" | "statuspage" | "components" | "azure-devops";
@@ -29,49 +29,49 @@ export interface ServiceHealth {
 export const SERVICES: ServiceDefinition[] = [
 	{
 		id: "cloudflare-components",
-		name: "Cloudflare: o que este site usa",
+		name: "Cloudflare: what this site uses",
 		type: "components",
 		url: "https://www.cloudflarestatus.com/api/v2/summary.json",
 		components: ["Workers", "Workers KV", "Authoritative DNS", "CDN/Cache"],
-		technique: "Componentes de um status page",
+		technique: "Status page components",
 		lesson:
-			"Meça as suas dependências. O indicador global fica alterado com qualquer problema parcial entre centenas de componentes, e um alerta sempre aceso deixa de ser lido.",
+			"Measure your own dependencies. The global indicator changes with any partial problem among hundreds of components, and an alert that is always on stops being read.",
 	},
 	{
 		id: "github-status-page",
-		name: "GitHub: o que o provedor declara",
+		name: "GitHub: what the provider reports",
 		type: "statuspage",
 		url: "https://www.githubstatus.com/api/v2/status.json",
-		technique: "Indicador de status page",
+		technique: "Status page indicator",
 		lesson:
-			"É a versão do provedor: confiável para saber se há um incidente reconhecido, mas costuma atrasar em relação ao que o usuário já está sentindo.",
+			"This is the provider's version: reliable for knowing whether there is an acknowledged incident, but it often lags behind what users are already feeling.",
 	},
 	{
 		id: "github-api-rate-limit",
-		name: "GitHub: a API responde?",
+		name: "GitHub: does the API respond?",
 		type: "http",
 		url: "https://api.github.com/rate_limit",
-		technique: "Requisição HTTP a um endpoint leve",
+		technique: "HTTP request to a lightweight endpoint",
 		lesson:
-			"A sonda não pode consumir a cota que ela mede. A raiz da API aceita 60 chamadas anônimas por hora por IP e passava a responder 403, um falso incidente. Este endpoint não gasta cota.",
+			"A probe must not consume the quota it measures. The API root allows 60 anonymous calls per hour per IP and started answering 403, a false incident. This endpoint costs no quota.",
 	},
 	{
 		id: "azure-devops-health",
-		name: "Azure DevOps: saúde no Brasil",
+		name: "Azure DevOps: health in Brazil",
 		type: "azure-devops",
 		url: "https://status.dev.azure.com/_apis/status/health?api-version=7.1-preview.1",
 		geography: "BR",
-		technique: "API de saúde por serviço e região",
+		technique: "Health API per service and region",
 		lesson:
-			"Prefira uma API de saúde a uma página. A sonda antiga abria dev.azure.com, era redirecionada para uma página de marketing e media a página errada.",
+			"Prefer a health API to a web page. The old probe opened dev.azure.com, got redirected to a marketing page, and measured the wrong page.",
 	},
 	{
 		id: "aws-health-dashboard",
-		name: "AWS: a página abre?",
+		name: "AWS: does the page load?",
 		type: "http",
 		url: "https://health.aws.amazon.com/health/status",
-		technique: "Sonda rasa de página web",
+		technique: "Shallow web page probe",
 		lesson:
-			"Um HTTP 200 só prova que a página abriu. Ela pode estar no ar enquanto uma região inteira está fora. É o tipo de verde que engana.",
+			"An HTTP 200 only proves the page loaded. It can be up while a whole region is down. This is the kind of green that misleads.",
 	},
 ];

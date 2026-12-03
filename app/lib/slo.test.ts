@@ -30,23 +30,23 @@ test("normal: nothing fires and part of the budget is left", () => {
 });
 
 test("database down: availability pages and burns the budget", () => {
-	const { availability } = report("cenario=banco");
+	const { availability } = report("scenario=database");
 	assert.deepEqual(firing(availability), [true, true, true]);
 	assert.ok(availability.budgetUsedPct > 70);
 });
 
 test("each preset trips the SLO it should", () => {
-	const slow = report("cenario=latencia");
+	const slow = report("scenario=latency");
 	assert.equal(slow.latency.alerts[0].firing, true);
 	assert.deepEqual(firing(slow.availability), [false, false, false]);
 
-	const errors = report("cenario=erros");
+	const errors = report("scenario=errors");
 	assert.equal(errors.availability.alerts[0].firing, true);
 	assert.deepEqual(firing(errors.latency), [false, false, false]);
 });
 
 test("after recovery the short window silences the page", () => {
-	const [fast] = report("alvo=database&fora=1&dur=20&fim=30").availability
+	const [fast] = report("target=database&down=1&dur=20&ended=30").availability
 		.alerts;
 	assert.ok(fast.longBurn >= fast.burn);
 	assert.ok(fast.shortBurn < fast.burn);
@@ -55,11 +55,11 @@ test("after recovery the short window silences the page", () => {
 
 test("a long outage overspends the budget", () => {
 	assert.ok(
-		report("alvo=database&fora=1&dur=60").availability.budgetUsedPct > 100,
+		report("target=database&down=1&dur=60").availability.budgetUsedPct > 100,
 	);
 });
 
 test("slow leak: only the 6 h rule and the ticket catch it", () => {
-	const { availability } = report("alvo=payment&erro=1&dur=360");
+	const { availability } = report("target=payment&error=1&dur=360");
 	assert.deepEqual(firing(availability), [false, true, true]);
 });

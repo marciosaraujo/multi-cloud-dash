@@ -29,12 +29,12 @@ test("deterministic, unique ids, spans nest inside their parents", () => {
 test("normal traffic: three queries, rarely slow", () => {
 	const { traces } = sampled("");
 	assert.equal(traces[0].spans.length, 6);
-	assert.ok(traces.filter(TRACE_FILTERS.lento.match).length < 12);
+	assert.ok(traces.filter(TRACE_FILTERS.slow.match).length < 12);
 });
 
 test("database down: errors start at the database and climb", () => {
-	const { traces, services } = sampled("cenario=banco");
-	const failed = traces.filter(TRACE_FILTERS.erro.match);
+	const { traces, services } = sampled("scenario=database");
+	const failed = traces.filter(TRACE_FILTERS.error.match);
 	assert.ok(failed.length > 50);
 	const [trace] = failed;
 	assert.deepEqual(
@@ -52,8 +52,8 @@ test("database down: errors start at the database and climb", () => {
 });
 
 test("payment errors: the database stays clean", () => {
-	const { traces } = sampled("cenario=erros");
-	const failed = traces.filter(TRACE_FILTERS.erro.match);
+	const { traces } = sampled("scenario=errors");
+	const failed = traces.filter(TRACE_FILTERS.error.match);
 	assert.ok(failed.length > 3);
 	for (const t of failed) {
 		assert.ok(
@@ -64,8 +64,8 @@ test("payment errors: the database stays clean", () => {
 
 test("only fault parameters travel between pages", () => {
 	assert.equal(
-		faultSearch("?cenario=banco&trace=abc&nivel=error"),
-		"?cenario=banco",
+		faultSearch("?scenario=database&trace=abc&level=error"),
+		"?scenario=database",
 	);
 	assert.equal(faultSearch("?trace=abc"), "");
 });

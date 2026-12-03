@@ -28,15 +28,15 @@ export function UptimeBar({
 		<div
 			className="flex items-end gap-[2px]"
 			role="img"
-			aria-label={`Disponibilidade dos últimos ${range} dias`}
+			aria-label={`Availability over the last ${range} days`}
 		>
 			{slots.map((d, i) => (
 				<span
 					key={d ? d.date : `pad-${i}`}
 					title={
 						d
-							? `${d.date} · ${d.uptimePct}% disponível · p95 ${d.p95LatencyMs ?? "—"} ms · ${d.checks} checagens`
-							: "sem dados"
+							? `${d.date} · ${d.uptimePct}% available · p95 ${d.p95LatencyMs ?? "—"} ms · ${d.checks} checks`
+							: "no data"
 					}
 					className={`h-7 w-[6px] rounded-[2px] ${d ? BAR_COLOR[d.worst] : "bg-line"}`}
 				/>

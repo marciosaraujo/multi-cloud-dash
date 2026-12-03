@@ -18,10 +18,10 @@ export function meta(_: Route.MetaArgs) {
 export function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url);
 	const selection = parseSelection(url.searchParams);
-	const ver = url.searchParams.get("ver") ?? "";
-	const filter = Object.hasOwn(TRACE_FILTERS, ver)
-		? (ver as keyof typeof TRACE_FILTERS)
-		: "todos";
+	const show = url.searchParams.get("show") ?? "";
+	const filter = Object.hasOwn(TRACE_FILTERS, show)
+		? (show as keyof typeof TRACE_FILTERS)
+		: "all";
 	const { traces } = sampleTraces(selection.fault);
 	const matching = traces.filter(TRACE_FILTERS[filter].match);
 	const wanted = url.searchParams.get("trace");
@@ -50,18 +50,18 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<Shell>
-			<PageHeader title="Traces: o caminho de uma requisição">
-				Métricas dizem que algo está lento; o trace mostra onde. Cada barra é um
-				span, ou seja, uma etapa da requisição, e o recuo mostra quem chamou
-				quem. A amostra tem 4 requisições por minuto na última hora.
+			<PageHeader title="Traces: the path of a request">
+				Metrics tell you something is slow; the trace shows where. Each bar is a
+				span, one step of the request, and the indentation shows who called
+				whom. The sample holds 4 requests per minute over the last hour.
 			</PageHeader>
 			<ScenarioPicker selection={selection} />
 
-			<nav aria-label="Filtro" className="mt-6 flex flex-wrap gap-2 text-sm">
+			<nav aria-label="Filter" className="mt-6 flex flex-wrap gap-2 text-sm">
 				{Object.entries(TRACE_FILTERS).map(([key, f]) => (
 					<Link
 						key={key}
-						to={{ search: withParams(base, { ver: key }) }}
+						to={{ search: withParams(base, { show: key }) }}
 						preventScrollReset
 						aria-current={key === filter ? "true" : undefined}
 						className={chip(key === filter)}
@@ -79,7 +79,7 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 					{selected ? (
 						<>
 							<h2 className="text-sm font-semibold">
-								Trace das {hhmmss(selected.t)} UTC
+								Trace at {hhmmss(selected.t)} UTC
 							</h2>
 							<p className="mt-1 mb-3 font-mono text-xs break-all text-muted">
 								{selected.traceId}
@@ -93,15 +93,15 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 									}}
 									className="underline"
 								>
-									Ver os logs deste trace
+									View the logs for this trace
 								</Link>
 							</p>
 						</>
 					) : (
 						<p className="text-sm text-muted">
 							{expired
-								? "Esse trace saiu da janela de 60 minutos. Escolha outro na lista."
-								: "Nenhum trace para mostrar com este filtro."}
+								? "This trace has left the 60-minute window. Pick another one from the list."
+								: "No trace to show with this filter."}
 						</p>
 					)}
 				</section>
@@ -109,8 +109,8 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 				<section className="overflow-hidden rounded-xl border border-line bg-surface">
 					<h2 className="px-4 py-3 text-xs text-muted">
 						{total
-							? `${list.length} mais recentes de ${total}`
-							: "Nenhum trace na amostra com este filtro"}
+							? `${list.length} most recent of ${total}`
+							: "No sampled trace matches this filter"}
 					</h2>
 					<ul className="max-h-96 overflow-y-auto text-sm tabular-nums">
 						{list.map((t) => {
@@ -120,7 +120,7 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 									<Link
 										to={{
 											search: withParams(base, {
-												ver: filter,
+												show: filter,
 												trace: t.traceId,
 											}),
 										}}
@@ -133,11 +133,11 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 											{t.traceId.slice(0, 8)}
 										</span>
 										<span className="ml-auto">
-											{Math.round(t.durationMs).toLocaleString("pt-BR")} ms
+											{Math.round(t.durationMs).toLocaleString("en-US")} ms
 										</span>
 										<span className="w-16">
 											{t.error ? (
-												<Status tone="critical">erro</Status>
+												<Status tone="critical">error</Status>
 											) : (
 												<Status tone="good">ok</Status>
 											)}
@@ -151,9 +151,9 @@ export default function Traces({ loaderData }: Route.ComponentProps) {
 			</div>
 
 			<p className="mt-6 max-w-3xl text-xs text-muted">
-				Em produção não se guarda tudo. A estratégia de amostragem por cauda
-				(tail sampling) decide depois que a requisição termina, para preservar
-				justamente os traces com erro ou lentos.
+				In production you do not keep everything. Tail sampling decides after
+				the request finishes, so that precisely the failed or slow traces are
+				preserved.
 			</p>
 		</Shell>
 	);

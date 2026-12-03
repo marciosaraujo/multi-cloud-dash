@@ -19,7 +19,7 @@ import {
 } from "~/lib/services";
 
 export function meta(_: Route.MetaArgs) {
-	return [{ title: "Sondas reais · Observability Lab" }];
+	return [{ title: "Real probes · Observability Lab" }];
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -41,13 +41,13 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 const STATUS = {
-	up: { tone: "good", label: "Operacional" },
-	degraded: { tone: "warning", label: "Degradado" },
-	down: { tone: "critical", label: "Fora do ar" },
-	unknown: { tone: "unknown", label: "Sem visibilidade" },
+	up: { tone: "good", label: "Operational" },
+	degraded: { tone: "warning", label: "Degraded" },
+	down: { tone: "critical", label: "Down" },
+	unknown: { tone: "unknown", label: "No visibility" },
 } as const;
 
-const fmt = (v: number) => v.toLocaleString("pt-BR");
+const fmt = (v: number) => v.toLocaleString("en-US");
 // Always UTC, so server and browser render the same text.
 const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 
@@ -89,16 +89,16 @@ function Probe({
 
 			<dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<Stat
-					label="Latência agora"
+					label="Latency now"
 					value={health.latencyMs != null ? `${fmt(health.latencyMs)} ms` : "—"}
 				/>
 				<Stat label="HTTP" value={String(health.statusCode ?? "—")} />
 				<Stat
-					label="Checagens ok hoje"
-					value={state ? `${state.today.up} de ${state.today.checks}` : "—"}
+					label="Successful checks today"
+					value={state ? `${state.today.up} of ${state.today.checks}` : "—"}
 				/>
 				<Stat
-					label="Disponibilidade 30 dias"
+					label="30-day availability"
 					value={uptime != null ? `${fmt(uptime)}%` : "—"}
 				/>
 			</dl>
@@ -108,7 +108,7 @@ function Probe({
 			) : null}
 			{state?.degradedSince && health.status !== "up" ? (
 				<p className="mt-1 text-xs text-muted">
-					Degradado desde {utc(state.degradedSince)}
+					Degraded since {utc(state.degradedSince)}
 				</p>
 			) : null}
 
@@ -117,13 +117,13 @@ function Probe({
 					<UptimeBar days={days} />
 				) : (
 					<p className="text-xs text-muted">
-						Sem dias fechados ainda: o cron checa a cada 5 minutos e consolida
-						na virada do dia (UTC).
+						No completed days yet: the cron checks every 5 minutes and
+						consolidates when the day rolls over (UTC).
 					</p>
 				)}
 				{ring.length > 1 ? (
 					<div className="flex items-center gap-2 text-xs text-muted">
-						Latência recente <Sparkline values={ring} width={96} />
+						Recent latency <Sparkline values={ring} width={96} />
 					</div>
 				) : null}
 			</div>
@@ -147,12 +147,11 @@ export default function Probes({ loaderData }: Route.ComponentProps) {
 	return (
 		<Shell lastUpdatedAt={checkedAt}>
 			<PageHeader
-				title="Sondas reais: monitoria sintética"
-				badge="Dados reais, de endpoints públicos"
+				title="Real probes: synthetic monitoring"
+				badge="Real data, from public endpoints"
 			>
-				Poucas checagens contra serviços de verdade, cada uma com uma técnica
-				diferente. Quando a sonda não consegue ver, o resultado é “sem
-				visibilidade”, nunca “fora do ar”.
+				A few checks against real services, each using a different technique.
+				When a probe cannot see, the result is “no visibility”, never “down”.
 			</PageHeader>
 
 			<div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -162,14 +161,14 @@ export default function Probes({ loaderData }: Route.ComponentProps) {
 			</div>
 
 			<p className="mt-6 max-w-3xl text-xs text-muted">
-				Nas barras, cada coluna é um dia e a cor mostra o pior estado dele
-				(verde operacional, amarelo degradado, vermelho fora, cinza sem
-				visibilidade). A disponibilidade é estrita: só conta o que a sonda viu
-				funcionar. Dados brutos em{" "}
+				In the bars, each column is a day and the color shows its worst state
+				(green operational, yellow degraded, red down, gray no visibility).
+				Availability is strict: it only counts what the probe saw working. Raw
+				data at{" "}
 				<a href="/api/state" className="underline">
 					/api/state
 				</a>{" "}
-				e{" "}
+				and{" "}
 				<a href="/api/history" className="underline">
 					/api/history
 				</a>

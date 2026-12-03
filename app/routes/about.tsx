@@ -4,10 +4,10 @@ import { Shell } from "~/components/Shell";
 
 export function meta(_: Route.MetaArgs) {
 	return [
-		{ title: "Sobre · Observability Lab" },
+		{ title: "About · Observability Lab" },
 		{
 			name: "description",
-			content: "O que o Observability Lab demonstra e como foi construído.",
+			content: "What the Observability Lab demonstrates and how it was built.",
 		},
 	];
 }
@@ -15,46 +15,43 @@ export function meta(_: Route.MetaArgs) {
 const CONCEPTS = [
 	{
 		to: "/",
-		page: "Visão geral",
-		text: "Os 4 golden signals: latência (p50, p95, p99), tráfego, erros e saturação.",
+		page: "Overview",
+		text: "The 4 golden signals: latency (p50, p95, p99), traffic, errors and saturation.",
 	},
 	{
 		to: "/slos",
 		page: "SLOs",
-		text: "SLI, SLO, error budget e alertas por burn rate com janela longa e curta.",
+		text: "SLI, SLO, error budget and burn-rate alerts with a long and a short window.",
 	},
 	{
 		to: "/traces",
 		page: "Traces",
-		text: "Waterfall de spans, tempo próprio, origem do erro e amostragem.",
+		text: "Span waterfall, self time, where the error starts, and sampling.",
 	},
 	{
 		to: "/logs",
 		page: "Logs",
-		text: "Logs estruturados em JSON, correlacionados pelo trace_id.",
+		text: "Structured JSON logs, correlated by trace_id.",
 	},
 	{
-		to: "/caos",
-		page: "Caos",
-		text: "Injeção de falhas para ver o efeito nos outros painéis.",
+		to: "/chaos",
+		page: "Chaos",
+		text: "Fault injection, to watch the effect on the other dashboards.",
 	},
 	{
-		to: "/sondas",
-		page: "Sondas reais",
-		text: "Monitoria sintética e as armadilhas que geram falso positivo.",
+		to: "/probes",
+		page: "Real probes",
+		text: "Synthetic monitoring and the traps that cause false positives.",
 	},
 ];
 
 export default function About() {
 	return (
 		<Shell>
-			<h1 className="text-2xl font-semibold tracking-tight">
-				Sobre o laboratório
-			</h1>
+			<h1 className="text-2xl font-semibold tracking-tight">About the lab</h1>
 			<p className="mt-2 max-w-2xl text-sm text-muted">
-				Um projeto de demonstração para explicar conceitos de observabilidade
-				com exemplos que dá para quebrar sem medo. Não é uma ferramenta de
-				monitoração para produção.
+				A demo project that explains observability concepts with examples you
+				can safely break. It is not a production monitoring tool.
 			</p>
 
 			<ul className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -72,22 +69,22 @@ export default function About() {
 			</ul>
 
 			<section className="mt-8 max-w-3xl space-y-3 text-sm">
-				<h2 className="font-semibold">O que é simulado e o que é real</h2>
+				<h2 className="font-semibold">What is simulated and what is real</h2>
 				<p>
-					A loja (API Gateway, Checkout, Pagamento e Banco de dados) não existe.
-					Métricas, traces e logs são calculados a partir do horário e da falha
-					escolhida na URL, sem banco de dados. Os percentis dos serviços são
-					somados ao longo da cadeia, uma simplificação didática.
+					The shop (API Gateway, Checkout, Payment and Database) does not exist.
+					Metrics, traces and logs are computed from the current time and the
+					fault chosen in the URL, with no database. Percentiles are summed
+					along the service chain, a teaching simplification.
 				</p>
 				<p>
-					Só a página de sondas faz chamadas de verdade. Um cron no Cloudflare
-					Workers repete as checagens a cada 5 minutos e guarda o resultado no
-					Workers KV.
+					Only the probes page makes real calls. A Cloudflare Workers cron
+					repeats the checks every 5 minutes and stores the results in Workers
+					KV.
 				</p>
-				<h2 className="pt-3 font-semibold">Tecnologia</h2>
+				<h2 className="pt-3 font-semibold">Technology</h2>
 				<p>
-					React Router 7 com renderização no servidor, TypeScript, Tailwind CSS
-					4 e Cloudflare Workers. Os gráficos são SVG, sem biblioteca.
+					React Router 7 with server-side rendering, TypeScript, Tailwind CSS 4
+					and Cloudflare Workers. The charts are plain SVG, with no library.
 				</p>
 			</section>
 		</Shell>

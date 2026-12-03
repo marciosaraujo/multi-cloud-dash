@@ -2,13 +2,13 @@ import { Link, NavLink, useLocation } from "react-router";
 import { faultSearch } from "~/lib/sim";
 
 const NAV = [
-	{ to: "/", label: "Visão geral", lab: true },
+	{ to: "/", label: "Overview", lab: true },
 	{ to: "/slos", label: "SLOs", lab: true },
 	{ to: "/traces", label: "Traces", lab: true },
 	{ to: "/logs", label: "Logs", lab: true },
-	{ to: "/caos", label: "Caos", lab: true },
-	{ to: "/sondas", label: "Sondas reais" },
-	{ to: "/about", label: "Sobre" },
+	{ to: "/chaos", label: "Chaos", lab: true },
+	{ to: "/probes", label: "Real probes" },
+	{ to: "/about", label: "About" },
 ];
 
 export function Shell({
@@ -48,7 +48,7 @@ export function Shell({
 							href="https://github.com/marciosaraujo/observability-lab"
 							className="rounded-md px-3 py-1.5 text-muted transition hover:text-ink"
 						>
-							Código
+							Code
 						</a>
 					</nav>
 				</div>
@@ -57,7 +57,7 @@ export function Shell({
 			<footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-muted">
 				Márcio Araújo · DevOps/SRE
 				{lastUpdatedAt
-					? ` · última coleta ${new Date(lastUpdatedAt).toISOString().slice(11, 19)} UTC`
+					? ` · last updated ${new Date(lastUpdatedAt).toISOString().slice(11, 19)} UTC`
 					: ""}
 			</footer>
 		</div>

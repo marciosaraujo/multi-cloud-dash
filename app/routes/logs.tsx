@@ -10,9 +10,9 @@ import { logsOf, sampleTraces, type LogLine } from "~/lib/traces";
 const PAGE_SIZE = 100;
 
 const LEVELS = {
-	todos: { label: "Todos", levels: ["info", "warn", "error"] },
-	alerta: { label: "Warn e error", levels: ["warn", "error"] },
-	erro: { label: "Só error", levels: ["error"] },
+	all: { label: "All", levels: ["info", "warn", "error"] },
+	warn: { label: "Warn and error", levels: ["warn", "error"] },
+	error: { label: "Errors only", levels: ["error"] },
 };
 
 const TONE = { info: "good", warn: "warning", error: "critical" } as const;
@@ -24,12 +24,12 @@ export function meta(_: Route.MetaArgs) {
 export function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url);
 	const selection = parseSelection(url.searchParams);
-	const nivel = url.searchParams.get("nivel") ?? "";
-	const level = Object.hasOwn(LEVELS, nivel)
-		? (nivel as keyof typeof LEVELS)
-		: "todos";
+	const requested = url.searchParams.get("level") ?? "";
+	const level = Object.hasOwn(LEVELS, requested)
+		? (requested as keyof typeof LEVELS)
+		: "all";
 	const service =
-		TARGETS.find((t) => t.id === url.searchParams.get("servico"))?.id ?? "";
+		TARGETS.find((t) => t.id === url.searchParams.get("service"))?.id ?? "";
 	const trace = (url.searchParams.get("trace") ?? "").trim().slice(0, 32);
 
 	const { traces, services } = sampleTraces(selection.fault);
@@ -85,7 +85,7 @@ function Line({ line, base }: { line: LogLine; base: string }) {
 						to={{ pathname: "/traces", search: `?${params}` }}
 						className="mt-2 inline-block text-xs underline"
 					>
-						Abrir o trace
+						Open the trace
 					</Link>
 				</div>
 			</details>
@@ -99,10 +99,10 @@ export default function Logs({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<Shell>
-			<PageHeader title="Logs estruturados">
-				Cada linha é um JSON com campos fixos, então dá para filtrar por nível,
-				serviço ou requisição sem caçar texto. O trace_id liga a linha ao trace
-				correspondente. Clique numa linha para ver o JSON.
+			<PageHeader title="Structured logs">
+				Each line is JSON with fixed fields, so you can filter by level, service
+				or request without hunting through text. The trace_id links the line to
+				its trace. Click a line to see the JSON.
 			</PageHeader>
 			<ScenarioPicker selection={selection} />
 
@@ -117,8 +117,8 @@ export default function Logs({ loaderData }: Route.ComponentProps) {
 					<input key={name} type="hidden" name={name} value={value} />
 				))}
 				<label>
-					Nível
-					<select name="nivel" defaultValue={level} className={field}>
+					Level{" "}
+					<select name="level" defaultValue={level} className={field}>
 						{Object.entries(LEVELS).map(([key, l]) => (
 							<option key={key} value={key}>
 								{l.label}
@@ -127,9 +127,9 @@ export default function Logs({ loaderData }: Route.ComponentProps) {
 					</select>
 				</label>
 				<label>
-					Serviço
-					<select name="servico" defaultValue={service} className={field}>
-						<option value="">Todos</option>
+					Service{" "}
+					<select name="service" defaultValue={service} className={field}>
+						<option value="">All</option>
 						{TARGETS.map((t) => (
 							<option key={t.id} value={t.id}>
 								{t.name}
@@ -138,7 +138,7 @@ export default function Logs({ loaderData }: Route.ComponentProps) {
 					</select>
 				</label>
 				<label>
-					trace_id (ou o começo dele)
+					trace_id (or its beginning)
 					<input
 						name="trace"
 						defaultValue={trace}
@@ -151,18 +151,18 @@ export default function Logs({ loaderData }: Route.ComponentProps) {
 						type="submit"
 						className="rounded-md bg-ink px-4 py-2 font-medium text-page"
 					>
-						Filtrar
+						Filter
 					</button>
 					<Link to={{ search: base }} preventScrollReset>
-						Limpar
+						Clear
 					</Link>
 				</div>
 			</Form>
 
 			<p className="mt-4 text-xs text-muted" aria-live="polite">
 				{total
-					? `Mostrando ${lines.length} de ${total} linhas, ${trace ? "da mais antiga para a mais nova" : "da mais nova para a mais antiga"} (UTC).`
-					: "Nenhuma linha na amostra da última hora com estes filtros."}
+					? `Showing ${lines.length} of ${total} lines, ${trace ? "oldest first" : "newest first"} (UTC).`
+					: "No sampled line from the last hour matches these filters."}
 			</p>
 			{lines.length ? (
 				<ul className="mt-2 rounded-xl border border-line bg-surface text-sm">

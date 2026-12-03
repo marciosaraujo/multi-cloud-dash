@@ -8,16 +8,16 @@ const CHART_MIN = 360;
 
 export const SLOS = [
 	{
-		id: "disponibilidade",
-		name: "Disponibilidade",
-		sli: "Requisições respondidas sem erro",
+		id: "availability",
+		name: "Availability",
+		sli: "Requests answered without error",
 		target: 0.999,
 		bad: (p: Point) => p.errorPct / 100,
 	},
 	{
-		id: "latencia",
-		name: "Latência",
-		sli: "Requisições respondidas em até 400 ms",
+		id: "latency",
+		name: "Latency",
+		sli: "Requests answered within 400 ms",
 		target: 0.99,
 		bad: (p: Point) => p.slowPct / 100,
 	},
@@ -26,9 +26,9 @@ export const SLOS = [
 export type Slo = (typeof SLOS)[number];
 
 export const POLICIES = [
-	{ action: "Acordar alguém", longMin: 60, shortMin: 5, burn: 14.4 },
-	{ action: "Acordar alguém", longMin: 360, shortMin: 30, burn: 6 },
-	{ action: "Abrir ticket", longMin: 4320, shortMin: 360, burn: 1 },
+	{ action: "Page someone", longMin: 60, shortMin: 5, burn: 14.4 },
+	{ action: "Page someone", longMin: 360, shortMin: 30, burn: 6 },
+	{ action: "Open a ticket", longMin: 4320, shortMin: 360, burn: 1 },
 ];
 
 function weighted(points: Point[], slo: Slo) {

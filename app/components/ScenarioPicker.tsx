@@ -12,11 +12,11 @@ export function ScenarioPicker({ selection }: { selection: Selection }) {
 	const { scenario, fault } = selection;
 	return (
 		<>
-			<nav aria-label="Cenário" className="mt-6 flex flex-wrap gap-2 text-sm">
+			<nav aria-label="Scenario" className="mt-6 flex flex-wrap gap-2 text-sm">
 				{(Object.keys(SCENARIOS) as Scenario[]).map((key) => (
 					<Link
 						key={key}
-						to={{ search: key === "normal" ? "" : `?cenario=${key}` }}
+						to={{ search: key === "normal" ? "" : `?scenario=${key}` }}
 						preventScrollReset
 						aria-current={key === scenario ? "true" : undefined}
 						className={chip(key === scenario)}
@@ -26,7 +26,7 @@ export function ScenarioPicker({ selection }: { selection: Selection }) {
 				))}
 				{scenario === "custom" ? (
 					<span aria-current="true" className={chip(true)}>
-						Personalizado
+						Custom
 					</span>
 				) : null}
 			</nav>
