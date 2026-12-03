@@ -36,14 +36,14 @@ export function TimeChart({
 	unit,
 	times,
 	series,
-	faultFrom,
+	fault,
 }: {
 	title: string;
 	hint: string;
 	unit: string;
 	times: number[];
 	series: Series[];
-	faultFrom?: number; // index where the injected fault starts
+	fault?: [number, number]; // first and last index of the injected fault
 }) {
 	const [active, setActive] = useState<number | null>(null);
 	const lastIndex = times.length - 1;
@@ -108,13 +108,14 @@ export function TimeChart({
 							setActive((i) => clamp((i ?? lastIndex) + move));
 						}}
 					>
-						{faultFrom !== undefined ? (
+						{fault ? (
 							<div
-								className="absolute inset-y-0 right-0 flex items-end border-l border-muted/50 bg-white/5 pl-1.5 text-[10px]"
-								style={{ left: `${pct(faultFrom)}%` }}
-							>
-								falha injetada
-							</div>
+								className="absolute inset-y-0 border-x border-muted/50 bg-white/10"
+								style={{
+									left: `${pct(fault[0])}%`,
+									right: `${100 - pct(fault[1])}%`,
+								}}
+							/>
 						) : null}
 						<svg
 							viewBox="0 0 100 100"
@@ -183,6 +184,12 @@ export function TimeChart({
 					</div>
 				</div>
 			</div>
+			{fault ? (
+				<p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+					<span className="size-3 border-x border-muted/50 bg-white/10" />
+					Área sombreada: falha injetada
+				</p>
+			) : null}
 		</figure>
 	);
 }

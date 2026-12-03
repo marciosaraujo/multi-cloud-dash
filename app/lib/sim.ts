@@ -1,42 +1,14 @@
 // Simulated telemetry for a small shop. Every value is a pure function of
-// (service, minute, scenario): no storage, and one visitor never affects another.
+// (service, minute, fault): no storage, and one visitor never affects another.
 
-export const SCENARIOS = {
-	normal: {
-		label: "Normal",
-		lesson:
-			"Linha de base. O tráfego oscila ao longo do dia, mas latência, erros e saturação ficam estáveis. Sem conhecer o normal, não dá para reconhecer o anormal.",
-	},
-	latencia: {
-		label: "Banco lento",
-		lesson:
-			"A latência sobe em todos os serviços, mas só o banco está saturado. O sintoma aparece no gateway; a causa está no fim da cadeia. Repare que os erros quase não mudam.",
-	},
-	erros: {
-		label: "Pagamento com erros",
-		lesson:
-			"Os erros sobem no pagamento e em quem depende dele. O banco continua limpo. A latência não muda: um painel só de latência não veria este incidente.",
-	},
-	banco: {
-		label: "Banco fora do ar",
-		lesson:
-			"Falha em cascata. Cada requisição espera o timeout de 2 s do banco e depois falha, então latência e erros sobem juntos em toda a cadeia.",
-	},
-} as const;
-
-export type Scenario = keyof typeof SCENARIOS;
-
-export function parseScenario(value: string | null): Scenario {
-	return value && Object.hasOwn(SCENARIOS, value)
-		? (value as Scenario)
-		: "normal";
-}
-
-export const WINDOW_MIN = 60;
-export const FAULT_MIN = 20; // the injected fault covers the last N minutes
+export const WINDOW_MIN = 60; // what the overview shows
+// Longest fault (360) + oldest "ended N minutes ago" (120).
+export const HISTORY_MIN = 480;
+export const SLOW_MS = 400; // a request slower than this counts against the latency SLO
 
 const BASE_RPS = 120;
 const TIMEOUT_MS = 2000;
+const SIGMA = 0.45; // log-normal spread: p95 ≈ 2.1× and p99 ≈ 2.85× the median
 
 // Ordered from the deepest dependency up: each service calls the one before it.
 const CHAIN = [
@@ -72,12 +44,146 @@ const CHAIN = [
 		capacityRps: 260,
 		p95TargetMs: 350,
 	},
-];
+] as const;
+
+export type ServiceId = (typeof CHAIN)[number]["id"];
+
+export const TARGETS = [...CHAIN].reverse().map(({ id, name }) => ({
+	id,
+	name,
+}));
+
+export interface Fault {
+	target: ServiceId;
+	latencyX: number; // multiplies the target's own latency
+	errorPct: number; // errors added at the target
+	down: boolean; // every call times out
+	durationMin: number;
+	endedAgoMin: number; // 0 = still going
+}
+
+export const LIMITS = { latencyX: 30, errorPct: 100 };
+export const DURATIONS = [5, 20, 60, 180, 360];
+export const ENDED_AGO = [0, 10, 30, 120];
+
+const preset = (fault: Partial<Fault> & { target: ServiceId }): Fault => ({
+	latencyX: 1,
+	errorPct: 0,
+	down: false,
+	durationMin: 20,
+	endedAgoMin: 0,
+	...fault,
+});
+
+export const SCENARIOS = {
+	normal: {
+		label: "Normal",
+		lesson:
+			"Linha de base. O tráfego oscila ao longo do dia, mas latência, erros e saturação ficam estáveis. Sem conhecer o normal, não dá para reconhecer o anormal.",
+		fault: null,
+	},
+	latencia: {
+		label: "Banco lento",
+		lesson:
+			"A latência sobe em todos os serviços, mas só o banco está saturado. O sintoma aparece no gateway; a causa está no fim da cadeia. Repare que os erros quase não mudam.",
+		fault: preset({ target: "database", latencyX: 30 }),
+	},
+	erros: {
+		label: "Pagamento com erros",
+		lesson:
+			"Os erros sobem no pagamento e em quem depende dele. O banco continua limpo. A latência não muda: um painel só de latência não veria este incidente.",
+		fault: preset({ target: "payment", errorPct: 12 }),
+	},
+	banco: {
+		label: "Banco fora do ar",
+		lesson:
+			"Falha em cascata. Cada requisição espera o timeout de 2 s do banco e depois falha, então latência e erros sobem juntos em toda a cadeia.",
+		fault: preset({ target: "database", down: true }),
+	},
+};
+
+export type Scenario = keyof typeof SCENARIOS;
+
+export interface Selection {
+	scenario: Scenario | "custom";
+	fault: Fault | null;
+}
+
+function intParam(
+	value: string | null,
+	min: number,
+	max: number,
+	fallback: number,
+): number {
+	const n = value ? Number(value) : NaN;
+	return Number.isFinite(n)
+		? Math.min(max, Math.max(min, Math.round(n)))
+		: fallback;
+}
+
+function oneOf(value: string | null, allowed: number[], fallback: number) {
+	const n = value ? Number(value) : NaN;
+	return allowed.includes(n) ? n : fallback;
+}
+
+// The URL is the only input from outside: everything is clamped or whitelisted.
+// `?alvo=` selects a custom fault; otherwise `?cenario=` picks a preset.
+export function parseSelection(params: URLSearchParams): Selection {
+	const alvo = params.get("alvo");
+	if (alvo === null) {
+		const key = params.get("cenario") ?? "";
+		const scenario = Object.hasOwn(SCENARIOS, key)
+			? (key as Scenario)
+			: "normal";
+		return { scenario, fault: SCENARIOS[scenario].fault };
+	}
+
+	const fault: Fault = {
+		target: TARGETS.find((t) => t.id === alvo)?.id ?? "database",
+		latencyX: intParam(params.get("lat"), 1, LIMITS.latencyX, 1),
+		errorPct: intParam(params.get("erro"), 0, LIMITS.errorPct, 0),
+		down: params.get("fora") === "1",
+		durationMin: oneOf(params.get("dur"), DURATIONS, 20),
+		endedAgoMin: oneOf(params.get("fim"), ENDED_AGO, 0),
+	};
+	const injectsNothing =
+		!fault.down && fault.latencyX === 1 && fault.errorPct === 0;
+	return { scenario: "custom", fault: injectsNothing ? null : fault };
+}
+
+export function describeFault(fault: Fault | null): string {
+	if (!fault) return "Nenhuma falha injetada.";
+	const name = TARGETS.find((t) => t.id === fault.target)?.name;
+	const what = fault.down
+		? "fora do ar"
+		: [
+				fault.latencyX > 1 ? `latência ${fault.latencyX}×` : null,
+				fault.errorPct > 0 ? `${fault.errorPct}% de erros` : null,
+			]
+				.filter(Boolean)
+				.join(" e ");
+	const when = fault.endedAgoMin
+		? `terminou há ${fault.endedAgoMin} min`
+		: "ainda em andamento";
+	return `${name}: ${what}, durante ${fault.durationMin} min, ${when}.`;
+}
+
+// First and last index of the fault inside a window of `length` minutes.
+export function faultRange(
+	fault: Fault | null,
+	length: number,
+): [number, number] | undefined {
+	if (!fault) return undefined;
+	const to = length - 1 - fault.endedAgoMin;
+	if (to < 0) return undefined;
+	return [Math.max(0, to - fault.durationMin + 1), to];
+}
 
 export interface Point {
 	t: number; // epoch ms, start of the minute
 	rps: number;
 	errorPct: number;
+	slowPct: number; // requests slower than SLOW_MS
 	p50: number;
 	p95: number;
 	p99: number;
@@ -87,7 +193,7 @@ export interface Point {
 export type Health = "ok" | "alerta" | "critico";
 
 export interface ServiceSeries {
-	id: string;
+	id: ServiceId;
 	name: string;
 	p95TargetMs: number;
 	points: Point[];
@@ -101,13 +207,30 @@ function jitter(seed: number, spread: number): number {
 	return 1 + (x / 0xffffffff - 0.5) * 2 * spread;
 }
 
+// P(X > limit) for a log-normal with the given median. JS has no erf; this is
+// the Abramowitz–Stegun 7.1.26 approximation (error < 2e-7).
+function fractionAbove(limit: number, median: number): number {
+	const x = Math.log(limit / median) / SIGMA / Math.SQRT2;
+	const t = 1 / (1 + 0.3275911 * Math.abs(x));
+	const poly =
+		t *
+		(0.254829592 +
+			t *
+				(-0.284496736 +
+					t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+	const erfc = poly * Math.exp(-x * x);
+	return (x >= 0 ? erfc : 2 - erfc) / 2;
+}
+
 const round = (n: number, digits = 0) => Number(n.toFixed(digits));
 
 export function simulate(
-	scenario: Scenario,
+	fault: Fault | null,
 	now: number = Date.now(),
+	minutes: number = WINDOW_MIN,
 ): ServiceSeries[] {
 	const lastMinute = Math.floor(now / 60_000) - 1; // last complete minute
+	const range = faultRange(fault, minutes);
 	const series: ServiceSeries[] = CHAIN.map((s) => ({
 		id: s.id,
 		name: s.name,
@@ -115,9 +238,9 @@ export function simulate(
 		points: [],
 	}));
 
-	for (let i = 0; i < WINDOW_MIN; i++) {
-		const minute = lastMinute - (WINDOW_MIN - 1) + i;
-		const faulty = i >= WINDOW_MIN - FAULT_MIN;
+	for (let i = 0; i < minutes; i++) {
+		const minute = lastMinute - (minutes - 1) + i;
+		const active = range !== undefined && i >= range[0] && i <= range[1];
 		const hour = (minute / 60) % 24;
 		const wave = 1 + 0.25 * Math.sin(((hour - 9) / 24) * 2 * Math.PI);
 		const rps = BASE_RPS * wave * jitter(minute, 0.1);
@@ -128,24 +251,24 @@ export function simulate(
 		CHAIN.forEach((s, k) => {
 			const seed = minute * 31 + k;
 			let ownMs = s.ownMs * jitter(seed + 1, 0.08);
-			let error = 0.001 * jitter(seed + 2, 0.5);
+			let error = 0.0001 * jitter(seed + 2, 0.5);
 			let saturation = ((rps * s.fanout) / s.capacityRps) * 100;
 			let timedOut = false;
 
-			if (faulty && s.id === "database" && scenario === "latencia") {
-				ownMs *= 20;
-				saturation = 95 * jitter(seed + 3, 0.04);
-			}
-			if (faulty && s.id === "payment" && scenario === "erros") {
-				error = 0.12 * jitter(seed + 4, 0.25);
-			}
-			if (faulty && s.id === "database" && scenario === "banco") {
-				timedOut = true;
-				error = 0.92 * jitter(seed + 5, 0.05);
-				saturation = 100;
+			if (active && fault?.target === s.id) {
+				if (fault.down) {
+					timedOut = true;
+					error = 0.92 * jitter(seed + 5, 0.05);
+					saturation = 100;
+				} else {
+					ownMs *= fault.latencyX;
+					error += (fault.errorPct / 100) * jitter(seed + 4, 0.25);
+					// Slow calls pile up: 20× or worse pins the resource at ~95%.
+					const pressure = Math.min(1, (fault.latencyX - 1) / 19);
+					saturation += (95 * jitter(seed + 3, 0.04) - saturation) * pressure;
+				}
 			}
 
-			// Log-normal latency (sigma 0.45): p95 ≈ 2.1× and p99 ≈ 2.85× the median.
 			// A timeout is a wall: every percentile lands on it.
 			const own = timedOut
 				? { p50: TIMEOUT_MS, p95: TIMEOUT_MS * 1.01, p99: TIMEOUT_MS * 1.03 }
@@ -157,13 +280,14 @@ export function simulate(
 				p50: own.p50 + dep.p50,
 				p95: own.p95 + dep.p95,
 				p99: own.p99 + dep.p99,
-				error: 1 - (1 - error) * (1 - dep.error),
+				error: 1 - (1 - Math.min(1, error)) * (1 - dep.error),
 			};
 
 			series[k].points.push({
 				t: minute * 60_000,
 				rps: round(rps * s.fanout),
 				errorPct: round(dep.error * 100, 2),
+				slowPct: round(fractionAbove(SLOW_MS, dep.p50) * 100, 3),
 				p50: round(dep.p50),
 				p95: round(dep.p95),
 				p99: round(dep.p99),

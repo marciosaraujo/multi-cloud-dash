@@ -1,7 +1,9 @@
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 
 const NAV = [
-	{ to: "/", label: "Visão geral" },
+	{ to: "/", label: "Visão geral", lab: true },
+	{ to: "/slos", label: "SLOs", lab: true },
+	{ to: "/caos", label: "Caos", lab: true },
 	{ to: "/sondas", label: "Sondas reais" },
 	{ to: "/about", label: "Sobre" },
 ];
@@ -13,18 +15,24 @@ export function Shell({
 	children: React.ReactNode;
 	lastUpdatedAt?: string | null;
 }) {
+	// The injected fault lives in the URL: carry it between the lab pages.
+	const { search } = useLocation();
+
 	return (
 		<div className="min-h-screen">
 			<header className="border-b border-line">
 				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-					<Link to="/" className="font-semibold tracking-tight">
+					<Link
+						to={{ pathname: "/", search }}
+						className="font-semibold tracking-tight"
+					>
 						Observability Lab
 					</Link>
 					<nav className="flex flex-wrap items-center gap-1 text-sm">
 						{NAV.map((item) => (
 							<NavLink
 								key={item.to}
-								to={item.to}
+								to={{ pathname: item.to, search: item.lab ? search : "" }}
 								end
 								className={({ isActive }) =>
 									`rounded-md px-3 py-1.5 transition hover:text-ink ${isActive ? "bg-surface text-ink" : "text-muted"}`
